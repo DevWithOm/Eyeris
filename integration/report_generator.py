@@ -1,23 +1,57 @@
 from datetime import datetime, timezone
 from typing import Any
 
+
+def _fmt_score(val: float | None, decimals: int = 2) -> str:
+    if val is None:
+        return "Unavailable"
+    return f"{val:.{decimals}f}"
+
+
 def generate_screening_report(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     """
     Generates a structured clinical screening report and Markdown representation.
+    Preserves missing/uncalibrated fields explicitly instead of fabricating defaults.
     """
     generated_at = datetime.now(timezone.utc).isoformat()
-    quality = payload.get("quality", {})
+    quality = payload.get("quality") or {}
+    metrics = quality.get("metrics") or {}
     classification = payload.get("classification") or {}
     explainability = payload.get("explainability") or {}
-    decision = payload.get("clinical_decision", {})
+    decision = payload.get("clinical_decision") or {}
 
-    grade_name = classification.get("grade_name", "Ungraded")
-    grade_num = classification.get("predicted_grade", "N/A")
-    conf = explainability.get("calibrated_confidence", 0.0)
-    referral = "YES" if decision.get("referral_recommended") else "NO"
-    urgency = decision.get("urgency", "routine").replace("_", " ").upper()
-    rationale = decision.get("rationale", "N/A")
-    action = decision.get("action_required", "N/A")
+    grade_name = classification.get("grade_name") or "Unavailable"
+    grade_num = classification.get("predicted_grade")
+    grade_display = f"Grade {grade_num} ({grade_name})" if grade_num is not None else "Unavailable"
+
+    cal_conf = explainability.get("calibrated_confidence")
+    raw_conf = explainability.get("raw_confidence") or classification.get("raw_confidence")
+    cal_method = explainability.get("calibration_method", "uncalibrated")
+
+    if cal_conf is not None:
+        conf_line = f"- **Calibrated Confidence ({cal_method})**: {cal_conf:.1%}"
+    elif raw_conf is not None:
+        conf_line = f"- **Confidence**: Uncalibrated (Raw Softmax: {raw_conf:.1%})"
+    else:
+        conf_line = "- **Confidence**: Unavailable (Uncalibrated)"
+
+    referral_val = decision.get("referral_recommended")
+    if referral_val is True:
+        referral = "YES"
+    elif referral_val is False:
+        referral = "NO"
+    else:
+        referral = "UNAVAILABLE"
+
+    urgency_raw = decision.get("urgency")
+    urgency = urgency_raw.replace("_", " ").upper() if urgency_raw else "UNAVAILABLE"
+    rationale = decision.get("rationale") or "Unavailable"
+    action = decision.get("action_required") or "Unavailable"
+
+    is_gradable = quality.get("is_gradable")
+    gradable_display = "Yes" if is_gradable is True else ("No" if is_gradable is False else "Unavailable")
+    quality_score_val = quality.get("overall_quality_score")
+    quality_score_display = f"{quality_score_val:.2f} / 1.00" if quality_score_val is not None else "Unavailable"
 
     markdown_text = f"""# EYERIS — Diabetic Retinopathy Screening Report
 **Case ID**: `{case_id}`  
@@ -27,8 +61,8 @@ def generate_screening_report(case_id: str, payload: dict[str, Any]) -> dict[str
 ---
 
 ### Clinical Screening Summary
-- **DR Severity Grade**: **Grade {grade_num} ({grade_name})**
-- **Calibrated Confidence**: {conf:.1%}
+- **DR Severity Grade**: **{grade_display}**
+{conf_line}
 - **Referral Recommended**: **{referral}**
 - **Escalation Urgency**: **{urgency}**
 
@@ -41,11 +75,11 @@ def generate_screening_report(case_id: str, payload: dict[str, Any]) -> dict[str
 ---
 
 ### Image Quality Assessment
-- **Gradable**: {"Yes" if quality.get("is_gradable", True) else "No"}
-- **Quality Score**: {quality.get("overall_quality_score", 0.0):.2f} / 1.00
-- **Sharpness**: {quality.get("metrics", {}).get("sharpness_score", 0.0):.2f}
-- **Illumination**: {quality.get("metrics", {}).get("illumination_score", 0.0):.2f}
-- **Contrast**: {quality.get("metrics", {}).get("contrast_score", 0.0):.2f}
+- **Gradable**: {gradable_display}
+- **Quality Score**: {quality_score_display}
+- **Sharpness**: {_fmt_score(metrics.get("sharpness_score"))}
+- **Illumination**: {_fmt_score(metrics.get("illumination_score"))}
+- **Contrast**: {_fmt_score(metrics.get("contrast_score"))}
 
 ---
 

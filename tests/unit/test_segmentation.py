@@ -116,24 +116,89 @@ def test_overlay_generation():
     assert np.array_equal(overlay[90, 90], orig[90, 90])
 
 
-def test_single_image_inference():
-    """Verify single-image inference and integration contract."""
-    # Synthetic image
+def test_single_image_inference_unavailable_without_checkpoint(tmp_path: Path):
+    """Fail-closed: missing checkpoint must return UNAVAILABLE without masks or predictions."""
     img = np.zeros((200, 200, 3), dtype=np.uint8)
     cv2.circle(img, (100, 100), 80, (100, 120, 150), -1)
 
-    output_dir = "artifacts/evaluation/test_outputs"
+    output_dir = tmp_path / "missing_ckpt_out"
     res = segment_lesions(
         image_input=img,
+        checkpoint_path=tmp_path / "does_not_exist.pth",
         config=SegmentationConfig(img_size=(128, 128), base_channels=16),
+        output_dir=output_dir,
+    )
+
+    assert res["status"] == "UNAVAILABLE"
+    assert res["lesion_detected"] is None
+    assert res["lesions_detected"] is None
+    assert res["lesion_counts"] is None
+    assert res["lesion_area_ratio"] is None
+    assert res["confidence"] is None
+    assert res["per_class_areas"] is None
+    assert res["mask_path"] is None
+    assert res["overlay_path"] is None
+    assert not output_dir.exists()
+
+
+def test_single_image_inference_incompatible_or_corrupt_checkpoint(tmp_path: Path):
+    """Fail-closed: incompatible or corrupt checkpoint must return UNAVAILABLE, never random weights."""
+    img = np.zeros((200, 200, 3), dtype=np.uint8)
+    cv2.circle(img, (100, 100), 80, (100, 120, 150), -1)
+
+    # Corrupt file
+    corrupt_ckpt = tmp_path / "corrupt.pth"
+    corrupt_ckpt.write_bytes(b"not a valid torch checkpoint")
+    res_corrupt = segment_lesions(
+        image_input=img,
+        checkpoint_path=corrupt_ckpt,
+        config=SegmentationConfig(img_size=(128, 128), base_channels=16),
+        output_dir=tmp_path / "out_corrupt",
+    )
+    assert res_corrupt["status"] == "UNAVAILABLE"
+    assert res_corrupt["lesion_detected"] is None
+    assert res_corrupt["mask_path"] is None
+
+    # Architecture mismatch (base_channels=8 checkpoint vs base_channels=16 config)
+    wrong_model = UNet(in_channels=3, num_classes=4, base_channels=8)
+    mismatch_ckpt = tmp_path / "mismatch.pth"
+    torch.save(wrong_model.state_dict(), mismatch_ckpt)
+    res_mismatch = segment_lesions(
+        image_input=img,
+        checkpoint_path=mismatch_ckpt,
+        config=SegmentationConfig(img_size=(128, 128), base_channels=16),
+        output_dir=tmp_path / "out_mismatch",
+    )
+    assert res_mismatch["status"] == "UNAVAILABLE"
+    assert res_mismatch["lesion_detected"] is None
+    assert res_mismatch["mask_path"] is None
+
+
+def test_single_image_inference_with_valid_checkpoint(tmp_path: Path):
+    """Verify single-image inference succeeds and synchronizes fields when a valid checkpoint exists."""
+    img = np.zeros((200, 200, 3), dtype=np.uint8)
+    cv2.circle(img, (100, 100), 80, (100, 120, 150), -1)
+
+    cfg = SegmentationConfig(img_size=(128, 128), base_channels=16)
+    valid_model = UNet(in_channels=cfg.in_channels, num_classes=cfg.num_classes, base_channels=cfg.base_channels)
+    ckpt_path = tmp_path / "valid_unet.pth"
+    torch.save({"model_state_dict": valid_model.state_dict()}, ckpt_path)
+
+    output_dir = tmp_path / "valid_outputs"
+    res = segment_lesions(
+        image_input=img,
+        checkpoint_path=ckpt_path,
+        config=cfg,
         output_dir=output_dir,
     )
 
     assert res["status"] == "SUCCESS"
     assert "lesion_detected" in res
-    assert "lesion_counts" in res
-    assert "lesion_area_ratio" in res
-    assert "confidence" in res
+    assert "lesions_detected" in res
+    assert res["lesion_detected"] == res["lesions_detected"]
+    assert "lesion_counts" in res and res["lesion_counts"] is not None
+    assert "lesion_area_ratio" in res and res["lesion_area_ratio"] is not None
+    assert "confidence" in res and res["confidence"] is not None
     assert "mask_path" in res and res["mask_path"] is not None
     assert "overlay_path" in res and res["overlay_path"] is not None
     assert os.path.exists(res["mask_path"])
