@@ -1,0 +1,625 @@
+{
+  "generated_at_utc": "2026-12-14T22:14:26.355184+00:00",
+  "deepdrid": {
+    "total_images": 2000,
+    "splits": {
+      "train": {
+        "images": 1200,
+        "unique_patients": 300,
+        "gt_0_ungradable": 624,
+        "gt_1_gradable": 576
+      },
+      "validation": {
+        "images": 400,
+        "unique_patients": 100,
+        "gt_0_ungradable": 218,
+        "gt_1_gradable": 182
+      },
+      "evaluation": {
+        "images": 400,
+        "unique_patients": 100,
+        "gt_0_ungradable": 220,
+        "gt_1_gradable": 180
+      }
+    },
+    "patient_disjoint_verified": true,
+    "patient_overlap_checks": [
+      {
+        "split_pair": [
+          "evaluation",
+          "train"
+        ],
+        "overlap_count": 0
+      },
+      {
+        "split_pair": [
+          "evaluation",
+          "validation"
+        ],
+        "overlap_count": 0
+      },
+      {
+        "split_pair": [
+          "train",
+          "validation"
+        ],
+        "overlap_count": 0
+      }
+    ],
+    "exact_sha256_duplicate_groups": [],
+    "phash_candidate_pairs_count": 771,
+    "dhash_candidate_pairs_count": 164727,
+    "candidate_collision_note": "Raw coarse pHash/dHash candidates across dark circular fundus apertures include background bezel collisions; verified_visual_near_duplicates filters candidates by central ROI Pearson r>=0.96 & MAE<=5.0.",
+    "verified_visual_near_duplicates": [
+      {
+        "id_a": "deepdrid_train_27_l1",
+        "id_b": "deepdrid_train_27_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_27",
+        "patient_b": "deepdrid_pt_27",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9998,
+        "mae_128": 0.37
+      },
+      {
+        "id_a": "deepdrid_train_27_r1",
+        "id_b": "deepdrid_train_27_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_27",
+        "patient_b": "deepdrid_pt_27",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9998,
+        "mae_128": 0.371
+      },
+      {
+        "id_a": "deepdrid_train_31_l1",
+        "id_b": "deepdrid_train_31_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_31",
+        "patient_b": "deepdrid_pt_31",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9978,
+        "mae_128": 0.328
+      },
+      {
+        "id_a": "deepdrid_train_34_l1",
+        "id_b": "deepdrid_train_34_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_34",
+        "patient_b": "deepdrid_pt_34",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.999,
+        "mae_128": 0.336
+      },
+      {
+        "id_a": "deepdrid_train_34_r1",
+        "id_b": "deepdrid_train_34_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_34",
+        "patient_b": "deepdrid_pt_34",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.999,
+        "mae_128": 0.333
+      },
+      {
+        "id_a": "deepdrid_train_36_l1",
+        "id_b": "deepdrid_train_36_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_36",
+        "patient_b": "deepdrid_pt_36",
+        "hamming_distance": 2,
+        "hash_type": "phash",
+        "center_corr": 0.9692,
+        "mae_128": 3.2
+      },
+      {
+        "id_a": "deepdrid_train_77_r4",
+        "id_b": "deepdrid_train_77_r3",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_77",
+        "patient_b": "deepdrid_pt_77",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9993,
+        "mae_128": 0.332
+      },
+      {
+        "id_a": "deepdrid_train_96_l1",
+        "id_b": "deepdrid_train_96_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_96",
+        "patient_b": "deepdrid_pt_96",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9999,
+        "mae_128": 0.382
+      },
+      {
+        "id_a": "deepdrid_train_96_r1",
+        "id_b": "deepdrid_train_96_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_96",
+        "patient_b": "deepdrid_pt_96",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9999,
+        "mae_128": 0.375
+      },
+      {
+        "id_a": "deepdrid_train_104_l1",
+        "id_b": "deepdrid_train_104_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_104",
+        "patient_b": "deepdrid_pt_104",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9988,
+        "mae_128": 0.328
+      },
+      {
+        "id_a": "deepdrid_train_104_r1",
+        "id_b": "deepdrid_train_104_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_104",
+        "patient_b": "deepdrid_pt_104",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9985,
+        "mae_128": 0.328
+      },
+      {
+        "id_a": "deepdrid_train_106_l1",
+        "id_b": "deepdrid_train_106_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_106",
+        "patient_b": "deepdrid_pt_106",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9996,
+        "mae_128": 0.329
+      },
+      {
+        "id_a": "deepdrid_train_106_r1",
+        "id_b": "deepdrid_train_106_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_106",
+        "patient_b": "deepdrid_pt_106",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9991,
+        "mae_128": 0.324
+      },
+      {
+        "id_a": "deepdrid_train_120_l1",
+        "id_b": "deepdrid_train_120_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_120",
+        "patient_b": "deepdrid_pt_120",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9997,
+        "mae_128": 0.372
+      },
+      {
+        "id_a": "deepdrid_train_120_r1",
+        "id_b": "deepdrid_train_120_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_120",
+        "patient_b": "deepdrid_pt_120",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9997,
+        "mae_128": 0.375
+      },
+      {
+        "id_a": "deepdrid_train_130_l1",
+        "id_b": "deepdrid_train_130_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_130",
+        "patient_b": "deepdrid_pt_130",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9997,
+        "mae_128": 0.363
+      },
+      {
+        "id_a": "deepdrid_train_130_r1",
+        "id_b": "deepdrid_train_130_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_130",
+        "patient_b": "deepdrid_pt_130",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9997,
+        "mae_128": 0.37
+      },
+      {
+        "id_a": "deepdrid_train_248_l1",
+        "id_b": "deepdrid_train_248_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_248",
+        "patient_b": "deepdrid_pt_248",
+        "hamming_distance": 2,
+        "hash_type": "phash",
+        "center_corr": 0.9992,
+        "mae_128": 0.332
+      },
+      {
+        "id_a": "deepdrid_train_248_r1",
+        "id_b": "deepdrid_train_248_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_248",
+        "patient_b": "deepdrid_pt_248",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9992,
+        "mae_128": 0.332
+      },
+      {
+        "id_a": "deepdrid_train_252_l1",
+        "id_b": "deepdrid_train_252_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_252",
+        "patient_b": "deepdrid_pt_252",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9996,
+        "mae_128": 0.337
+      },
+      {
+        "id_a": "deepdrid_train_252_r1",
+        "id_b": "deepdrid_train_252_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_252",
+        "patient_b": "deepdrid_pt_252",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9999,
+        "mae_128": 0.023
+      },
+      {
+        "id_a": "deepdrid_train_280_l1",
+        "id_b": "deepdrid_train_280_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_280",
+        "patient_b": "deepdrid_pt_280",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9992,
+        "mae_128": 0.335
+      },
+      {
+        "id_a": "deepdrid_train_330_l1",
+        "id_b": "deepdrid_train_330_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_330",
+        "patient_b": "deepdrid_pt_330",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9998,
+        "mae_128": 0.373
+      },
+      {
+        "id_a": "deepdrid_train_330_r1",
+        "id_b": "deepdrid_train_330_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "train",
+        "split_b": "train",
+        "patient_a": "deepdrid_pt_330",
+        "patient_b": "deepdrid_pt_330",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9998,
+        "mae_128": 0.371
+      },
+      {
+        "id_a": "deepdrid_validation_315_l1",
+        "id_b": "deepdrid_validation_315_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "validation",
+        "split_b": "validation",
+        "patient_a": "deepdrid_pt_315",
+        "patient_b": "deepdrid_pt_315",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9997,
+        "mae_128": 0.335
+      },
+      {
+        "id_a": "deepdrid_validation_351_r1",
+        "id_b": "deepdrid_validation_351_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "validation",
+        "split_b": "validation",
+        "patient_a": "deepdrid_pt_351",
+        "patient_b": "deepdrid_pt_351",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.999,
+        "mae_128": 0.325
+      },
+      {
+        "id_a": "deepdrid_validation_392_l1",
+        "id_b": "deepdrid_validation_392_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "validation",
+        "split_b": "validation",
+        "patient_a": "deepdrid_pt_392",
+        "patient_b": "deepdrid_pt_392",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9995,
+        "mae_128": 0.335
+      },
+      {
+        "id_a": "deepdrid_validation_410_l1",
+        "id_b": "deepdrid_evaluation_420_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "validation",
+        "split_b": "evaluation",
+        "patient_a": "deepdrid_pt_410",
+        "patient_b": "deepdrid_pt_420",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9996,
+        "mae_128": 0.333
+      },
+      {
+        "id_a": "deepdrid_evaluation_453_r1",
+        "id_b": "deepdrid_evaluation_453_r2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "evaluation",
+        "split_b": "evaluation",
+        "patient_a": "deepdrid_pt_453",
+        "patient_b": "deepdrid_pt_453",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9997,
+        "mae_128": 0.333
+      },
+      {
+        "id_a": "deepdrid_evaluation_484_l1",
+        "id_b": "deepdrid_evaluation_484_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "evaluation",
+        "split_b": "evaluation",
+        "patient_a": "deepdrid_pt_484",
+        "patient_b": "deepdrid_pt_484",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9995,
+        "mae_128": 0.331
+      }
+    ],
+    "verified_same_patient_near_duplicates_count": 29,
+    "verified_cross_split_near_duplicates": [
+      {
+        "id_a": "deepdrid_validation_410_l1",
+        "id_b": "deepdrid_evaluation_420_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "validation",
+        "split_b": "evaluation",
+        "patient_a": "deepdrid_pt_410",
+        "patient_b": "deepdrid_pt_420",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9996,
+        "mae_128": 0.333
+      }
+    ],
+    "verified_cross_patient_near_duplicates": [
+      {
+        "id_a": "deepdrid_validation_410_l1",
+        "id_b": "deepdrid_evaluation_420_l2",
+        "dataset_a": "deepdrid",
+        "dataset_b": "deepdrid",
+        "split_a": "validation",
+        "split_b": "evaluation",
+        "patient_a": "deepdrid_pt_410",
+        "patient_b": "deepdrid_pt_420",
+        "hamming_distance": 0,
+        "hash_type": "phash",
+        "center_corr": 0.9996,
+        "mae_128": 0.333
+      }
+    ],
+    "cross_split_duplicate_investigation": [
+      {
+        "pair": [
+          "deepdrid_validation_410_l1",
+          "deepdrid_evaluation_420_l2"
+        ],
+        "splits": [
+          "validation",
+          "evaluation"
+        ],
+        "patients": [
+          "deepdrid_pt_410",
+          "deepdrid_pt_420"
+        ],
+        "dimensions": [
+          [
+            1734,
+            1821
+          ],
+          [
+            1736,
+            1824
+          ]
+        ],
+        "gt_overall_quality": [
+          1,
+          0
+        ],
+        "clarity": [
+          "10",
+          "10"
+        ],
+        "artifact": [
+          "0",
+          "0"
+        ],
+        "field_definition": [
+          "10",
+          "10"
+        ],
+        "phash_hamming_distance": 0,
+        "center_corr_128": 0.9996,
+        "mae_128": 0.333,
+        "label_conflict_detected": true,
+        "issue_explanation": "Upstream DeepDRiD dataset contains virtually identical fundus photographs cropped by 2-3 px under two distinct patient IDs across validation and evaluation splits, with conflicting binary Overall quality ground-truth labels (1 vs 0) despite matching sub-factor scores (Clarity=10, Artifact=0, Field=10). Both records are preserved in their official splits in deepdrid_manifest.csv and evaluated under both original and duplicate-controlled benchmark variants."
+      }
+    ]
+  },
+  "mshf": {
+    "present": true,
+    "archive_path": "data/external/mshf/MSHF_dataset_2.0.zip",
+    "archive_size_bytes": 1136891149,
+    "status": "STOPPED_IMAGE_PROCESSING_UNRESOLVED_GOVERNANCE_AND_ANNOTATIONS",
+    "images_extracted_or_processed": false,
+    "internal_license_or_readme_files": [],
+    "patient_id_columns_present": false,
+    "original_image_count": 1302,
+    "ai_use_train_count": 1042,
+    "ai_use_test_count": 260,
+    "original_vs_ai_use_exact_filename_overlap": 1300,
+    "individual_scores_parsed_images": 1302,
+    "individual_scores_overall_2v1_disagreements": 148,
+    "quality_sheets_vs_individual_majority_discrepancies": {
+      "UWF": {
+        "rows": 500,
+        "sheet_overall_1_count": 332,
+        "any_dim_mismatch_vs_individual_majority": 132,
+        "overall_mismatch_vs_individual_majority": 14
+      },
+      "Glaucoma": {
+        "rows": 52,
+        "sheet_overall_1_count": 2,
+        "any_dim_mismatch_vs_individual_majority": 10,
+        "overall_mismatch_vs_individual_majority": 1
+      },
+      "Healthy": {
+        "rows": 26,
+        "sheet_overall_1_count": 26,
+        "any_dim_mismatch_vs_individual_majority": 0,
+        "overall_mismatch_vs_individual_majority": 0
+      },
+      "Local1": {
+        "rows": 199,
+        "sheet_overall_1_count": 57,
+        "any_dim_mismatch_vs_individual_majority": 55,
+        "overall_mismatch_vs_individual_majority": 4
+      },
+      "Local2": {
+        "rows": 103,
+        "sheet_overall_1_count": 26,
+        "any_dim_mismatch_vs_individual_majority": 30,
+        "overall_mismatch_vs_individual_majority": 3
+      },
+      "DR-ZJU": {
+        "rows": 187,
+        "sheet_overall_1_count": 0,
+        "any_dim_mismatch_vs_individual_majority": 182,
+        "overall_mismatch_vs_individual_majority": 146
+      },
+      "DR-XJU": {
+        "rows": 235,
+        "sheet_overall_1_count": 118,
+        "any_dim_mismatch_vs_individual_majority": 52,
+        "overall_mismatch_vs_individual_majority": 16
+      }
+    },
+    "unresolved_blockers": [
+      "No internal LICENSE or README file exists inside MSHF dataset 2.0.zip; Figshare structured API v2 also reports license=None (companion Scientific Data article 10.1038/s41597-023-02188-x / PMC10192420 states CC BY 4.0).",
+      "Patient identifiers are omitted from all released filenames and spreadsheets despite the paper reporting 904 patients across 1,302 images (~1.44 images/patient); zero patient-level leakage guarantee can be established across AI-use/train vs AI-use/test.",
+      "MSHF_quality_scores.xlsx sheet 'DR-ZJU' is corrupted in v2: all 187 DR-ZJU rows contain hardcoded 0/0/0/0 (0/187 Overall=1 vs. 146/187 by 3-annotator majority) and summary rows contain broken deleted-column Excel formulas.",
+      "Even outside DR-ZJU, subset sheets diverge from Individual_scores.xlsx.xlsx 2-of-3 majority votes on 38 Overall labels and 279 dimension-level labels without documentation explaining adjudication vs. sheet misalignment."
+    ]
+  },
+  "aptos_local_status": {
+    "images_present_in_repo": false,
+    "note": "Only data/manifests/test_split.csv (550 DR id_code,diagnosis rows) is tracked in repo; APTOS DR labels are never used as IQA ground truth."
+  }
+}
