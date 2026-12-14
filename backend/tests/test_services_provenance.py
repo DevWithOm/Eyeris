@@ -106,3 +106,43 @@ def test_explanation_resolves_only_existing_artifacts(tmp_path: Path, monkeypatc
 
         db.delete(rec)
         db.commit()
+
+
+def test_report_preserves_missing_grade_name_and_raw_confidence():
+    SessionLocal = get_sessionmaker()
+    case_id = "EYE-MISSINGGRADE"
+    with SessionLocal() as db:
+        existing = db.query(ScreeningRecord).filter(ScreeningRecord.case_id == case_id).first()
+        if existing:
+            db.delete(existing)
+            db.commit()
+
+        rec = ScreeningRecord(
+            case_id=case_id,
+            status="completed",
+            is_gradable=True,
+            overall_quality_score=0.90,
+            predicted_grade=2,
+            grade_name=None,
+            calibrated_confidence=None,
+            uncertainty_score=None,
+            referable=True,
+            urgency="routine_referral",
+            rationale="Referable grade",
+            action_required="Refer",
+            model_version="1.0.0",
+        )
+        db.add(rec)
+        db.commit()
+
+        report = get_report_for_case(case_id, db)
+        assert report is not None
+        assert report.screening_result.classification is not None
+        assert report.screening_result.classification.predicted_grade == 2
+        assert report.screening_result.classification.grade_name is None
+        assert report.screening_result.classification.raw_confidence is None
+        assert report.screening_result.classification.raw_probabilities is None
+        assert report.screening_result.explainability is None
+
+        db.delete(rec)
+        db.commit()

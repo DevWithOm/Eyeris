@@ -126,3 +126,188 @@ def test_pipeline_gradcam_preprocessing_consistency(tmp_path: Path):
     assert gc_res["metadata"]["used_shared_tensor"] is True
     assert gc_res["predicted_class"] == cls_res["predicted_grade"]
     assert np.allclose(gc_res["class_probabilities"], cls_res["probabilities"], atol=1e-5)
+
+
+def test_explainability_skips_real_gradcam_for_missing_or_mock_classification(tmp_path: Path, monkeypatch):
+    import ai_models.explainability.gradcam as gradcam_mod
+    import integration.model_orchestrator as orch_mod
+
+    test_img_path = tmp_path / "fundus.png"
+    _save_textured_synthetic_fundus(test_img_path)
+
+    def _forbid_real_gradcam(*args, **kwargs):
+        raise AssertionError("Real generate_gradcam must not execute when classification is None or mocked.")
+
+    monkeypatch.setattr(gradcam_mod, "generate_gradcam", _forbid_real_gradcam)
+
+    # 1. Missing classification -> UNAVAILABLE
+    expl_none, prov_none = orch_mod._run_explainability_stage(
+        str(test_img_path),
+        classification_result=None,
+        config={"allow_mock": False},
+    )
+    assert expl_none is None
+    assert prov_none["available"] is False
+    assert prov_none["status"] == "UNAVAILABLE"
+    assert prov_none["reason"] == "classification_unavailable"
+    assert prov_none["used_shared_tensor"] is False
+
+    # 2. End-to-end orchestrator when classification stage returns None
+    monkeypatch.setattr(
+        orch_mod,
+        "_run_classification_stage",
+        lambda *_a, **_kw: (None, {"available": False, "status": "UNAVAILABLE"}),
+    )
+    pipeline_res = orch_mod.orchestrate_screening("EYE-NOCLS", str(test_img_path))
+    assert pipeline_res["status"] == "pending_review"
+    assert pipeline_res["explainability"] is None
+    assert pipeline_res["provenance"]["explainability"]["status"] == "UNAVAILABLE"
+
+    # 3. Mocked classification with allow_mock=True -> explicit MOCK provenance without real Grad-CAM
+    mock_cls = {"predicted_grade": 2, "raw_confidence": 0.68, "is_mock": True}
+    expl_mock, prov_mock = orch_mod._run_explainability_stage(
+        str(test_img_path),
+        classification_result=mock_cls,
+        config={"allow_mock": True},
+    )
+    assert expl_mock is not None
+    assert expl_mock["status"] == "MOCK"
+    assert expl_mock["is_mock"] is True
+    assert expl_mock["gradcam_heatmap_path"] is None
+    assert prov_mock["status"] == "MOCK"
+    assert prov_mock["reason"] == "classification_is_mock"
+    assert prov_mock["is_mock"] is True
+
+    # 4. Mocked classification with allow_mock=False -> UNAVAILABLE
+    expl_mock_disallowed, prov_mock_disallowed = orch_mod._run_explainability_stage(
+        str(test_img_path),
+        classification_result=mock_cls,
+        config={"allow_mock": False},
+    )
+    assert expl_mock_disallowed is None
+    assert prov_mock_disallowed["status"] == "UNAVAILABLE"
+    assert prov_mock_disallowed["reason"] == "classification_is_mock"
+
+
+def test_orchestrator_segmentation_preserves_pixel_counts_and_mask_shape(tmp_path: Path, monkeypatch):
+    import ai_models.segmentation.predict as seg_predict_mod
+    import integration.model_orchestrator as orch_mod
+    from backend.app.schemas.prediction import LesionSegmentationResult
+
+    test_img_path = tmp_path / "fundus_seg.png"
+    _save_textured_synthetic_fundus(test_img_path)
+
+    fake_seg = {
+        "status": "SUCCESS",
+        "mask_shape": [100, 128],
+        "lesion_detected": True,
+        "lesions_detected": True,
+        "per_class_areas": {
+            "MA": round(25 / 12800, 6),
+            "HE": round(50 / 12800, 6),
+            "EX": round(200 / 12800, 6),
+            "SE": 0.0,
+        },
+        "per_class_pixel_counts": {"MA": 25, "HE": 50, "EX": 200, "SE": 0},
+        "lesion_counts": {"MA": 1, "HE": 1, "EX": 1, "SE": 0},
+        "mask_path": None,
+        "overlay_path": None,
+        "checkpoint_status": "tmp_ckpt.pth",
+        "checkpoint_path": "tmp_ckpt.pth",
+    }
+    monkeypatch.setattr(seg_predict_mod, "segment_lesions", lambda **_kw: dict(fake_seg))
+
+    seg_out, seg_prov = orch_mod._run_segmentation_stage(str(test_img_path), config={})
+    assert seg_out["status"] == "AVAILABLE"
+    assert seg_out["mask_shape"] == [100, 128]
+    assert seg_out["lesion_areas"] == {
+        "hard_exudates_pixels": 200,
+        "hemorrhages_pixels": 50,
+        "microaneurysms_pixels": 25,
+        "cotton_wool_spots_pixels": 0,
+    }
+    assert seg_out["per_class_areas"]["EX"] == round(200 / 12800, 6)
+    assert seg_prov["available"] is True
+
+    validated = LesionSegmentationResult.model_validate(seg_out)
+    assert validated.mask_shape == [100, 128]
+    assert validated.lesion_areas.hard_exudates_pixels == 200
+    assert validated.per_class_areas["EX"] == round(200 / 12800, 6)
+
+
+def test_calibration_artifact_handling(tmp_path: Path):
+    import json
+    from ai_models.explainability.calibration import TemperatureScaler
+    import integration.model_orchestrator as orch_mod
+
+    test_img_path = tmp_path / "cal_fundus.png"
+    _save_textured_synthetic_fundus(test_img_path)
+
+    real_cls = {
+        "predicted_grade": 0,
+        "grade_name": "No DR",
+        "probabilities": [0.80, 0.10, 0.05, 0.03, 0.02],
+        "raw_confidence": 0.80,
+        "is_mock": False,
+    }
+
+    # Invalid cases must fail closed as uncalibrated
+    missing_path = tmp_path / "missing_cal.json"
+
+    corrupt_path = tmp_path / "corrupt_cal.json"
+    corrupt_path.write_text("{not valid json", encoding="utf-8")
+
+    unfitted_path = tmp_path / "unfitted_cal.json"
+    unfitted_path.write_text(
+        json.dumps({"method": "temperature_scaling", "temperature": 1.5, "is_fitted": False}),
+        encoding="utf-8",
+    )
+
+    neg_temp_path = tmp_path / "negative_temp.json"
+    neg_temp_path.write_text(
+        json.dumps({"method": "temperature_scaling", "temperature": -1.5, "is_fitted": True}),
+        encoding="utf-8",
+    )
+
+    zero_temp_path = tmp_path / "zero_temp.json"
+    zero_temp_path.write_text(
+        json.dumps({"method": "temperature_scaling", "temperature": 0.0, "is_fitted": True}),
+        encoding="utf-8",
+    )
+
+    for bad_path in (missing_path, corrupt_path, unfitted_path, neg_temp_path, zero_temp_path):
+        expl, prov = orch_mod._run_explainability_stage(
+            str(test_img_path),
+            classification_result=real_cls,
+            config={"case_id": "EYE-CALTEST", "calibration_artifact_path": str(bad_path)},
+        )
+        assert expl is not None
+        assert expl["is_calibrated"] is False
+        assert expl["calibration_method"] == "uncalibrated"
+        assert expl["calibrated_confidence"] is None
+        assert prov["is_calibrated"] is False
+        assert prov["calibration_method"] == "uncalibrated"
+
+    # Valid fitted TemperatureScaler fitted strictly on synthetic validation logits (never test data)
+    rng = np.random.default_rng(7)
+    val_labels = rng.integers(0, 5, size=120)
+    val_logits = rng.normal(0.0, 0.3, size=(120, 5)).astype(np.float32)
+    val_logits[np.arange(120), val_labels] += 3.0
+
+    scaler = TemperatureScaler(initial_temperature=1.5)
+    scaler.fit(val_logits, val_labels)
+    valid_cal_path = tmp_path / "valid_temperature_scaling.json"
+    scaler.save(valid_cal_path)
+
+    expl_valid, prov_valid = orch_mod._run_explainability_stage(
+        str(test_img_path),
+        classification_result=real_cls,
+        config={"case_id": "EYE-CALTEST", "calibration_artifact_path": str(valid_cal_path)},
+    )
+    assert expl_valid is not None
+    assert expl_valid["is_calibrated"] is True
+    assert expl_valid["calibration_method"] == "temperature_scaling"
+    assert isinstance(expl_valid["calibrated_confidence"], float)
+    assert 0.0 <= expl_valid["calibrated_confidence"] <= 1.0
+    assert prov_valid["is_calibrated"] is True
+    assert prov_valid["calibration_method"] == "temperature_scaling"

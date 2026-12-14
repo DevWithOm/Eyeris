@@ -193,12 +193,14 @@ def segment_lesions(
         return {
             "mask_path": None,
             "overlay_path": None,
+            "mask_shape": None,
             "lesion_detected": None,
             "lesions_detected": None,
             "lesion_counts": None,
             "lesion_area_ratio": None,
             "confidence": None,
             "per_class_areas": None,
+            "per_class_pixel_counts": None,
             "classes": list(cfg.classes),
             "checkpoint_status": ckpt_status,
             "checkpoint_path": resolved_ckpt,
@@ -223,9 +225,11 @@ def segment_lesions(
         binary_masks[c_idx] = (probs[c_idx] >= thresh).astype(np.uint8)
 
     # 5. Connected components and morphological lesion counting
+    mask_h, mask_w = int(binary_masks.shape[1]), int(binary_masks.shape[2])
+    mask_total_pixels = mask_h * mask_w
     lesion_counts: Dict[str, int] = {}
     per_class_areas: Dict[str, float] = {}
-    total_pixels = orig_w * orig_h
+    per_class_pixel_counts: Dict[str, int] = {}
 
     for c_idx, c_name in enumerate(cfg.classes):
         mask_c = binary_masks[c_idx]
@@ -233,12 +237,13 @@ def segment_lesions(
         num_labels, _ = cv2.connectedComponents(mask_c)
         lesion_counts[c_name] = max(0, num_labels - 1)  # Subtract background label
 
-        # Scaled area fraction
-        area_pixels = np.sum(mask_c > 0)
-        per_class_areas[c_name] = round(float(area_pixels / (cfg.img_size[0] * cfg.img_size[1])), 6)
+        # Exact pixel count and normalized area fraction on the predicted mask grid
+        area_pixels = int(np.sum(mask_c > 0))
+        per_class_pixel_counts[c_name] = area_pixels
+        per_class_areas[c_name] = round(float(area_pixels / mask_total_pixels), 6) if mask_total_pixels > 0 else 0.0
 
-    total_lesion_pixels = np.sum(np.max(binary_masks, axis=0) > 0)
-    total_area_ratio = round(float(total_lesion_pixels / (cfg.img_size[0] * cfg.img_size[1])), 6)
+    total_lesion_pixels = int(np.sum(np.max(binary_masks, axis=0) > 0))
+    total_area_ratio = round(float(total_lesion_pixels / mask_total_pixels), 6) if mask_total_pixels > 0 else 0.0
     lesion_detected = bool(total_lesion_pixels > 0)
 
     # Confidence calculation: mean probability in detected lesion regions
@@ -275,12 +280,14 @@ def segment_lesions(
     return {
         "mask_path": mask_path,
         "overlay_path": overlay_path,
+        "mask_shape": [mask_h, mask_w],
         "lesion_detected": lesion_detected,
         "lesions_detected": lesion_detected,
         "lesion_counts": lesion_counts,
         "lesion_area_ratio": total_area_ratio,
         "confidence": confidence,
         "per_class_areas": per_class_areas,
+        "per_class_pixel_counts": per_class_pixel_counts,
         "classes": list(cfg.classes),
         "checkpoint_status": ckpt_status,
         "checkpoint_path": resolved_ckpt,

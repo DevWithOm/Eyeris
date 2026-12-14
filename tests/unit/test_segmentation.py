@@ -203,6 +203,48 @@ def test_single_image_inference_with_valid_checkpoint(tmp_path: Path):
     assert "overlay_path" in res and res["overlay_path"] is not None
     assert os.path.exists(res["mask_path"])
     assert os.path.exists(res["overlay_path"])
+    assert res["mask_shape"] == [128, 128]
+    assert isinstance(res["per_class_pixel_counts"], dict)
+
+
+def test_segmentation_known_synthetic_masks_pixel_counts_and_mask_shape(tmp_path: Path, monkeypatch):
+    """Verify per_class_pixel_counts, normalized per_class_areas, and actual mask_shape."""
+    img = np.zeros((240, 320, 3), dtype=np.uint8)
+    cv2.circle(img, (160, 120), 90, (100, 120, 150), -1)
+
+    cfg = SegmentationConfig(img_size=(100, 128), base_channels=16)
+    valid_model = UNet(in_channels=cfg.in_channels, num_classes=cfg.num_classes, base_channels=cfg.base_channels)
+    ckpt_path = tmp_path / "known_mask_unet.pth"
+    torch.save({"model_state_dict": valid_model.state_dict()}, ckpt_path)
+
+    # Construct deterministic known probabilities of shape (1, 4, 100, 128) -> total 12800 pixels
+    known_probs = torch.zeros((1, 4, 100, 128), dtype=torch.float32)
+    known_probs[0, 0, 0:5, 0:5] = 0.90     # MA: 25 pixels
+    known_probs[0, 1, 10:15, 10:20] = 0.85  # HE: 50 pixels
+    known_probs[0, 2, 20:30, 20:40] = 0.95  # EX: 200 pixels
+    # SE: 0 pixels
+
+    monkeypatch.setattr(UNet, "predict_probabilities", lambda self, x: known_probs)
+
+    res = segment_lesions(
+        image_input=img,
+        checkpoint_path=ckpt_path,
+        config=cfg,
+        output_dir=tmp_path / "known_out",
+    )
+
+    assert res["status"] == "SUCCESS"
+    assert res["mask_shape"] == [100, 128]
+    assert res["per_class_pixel_counts"] == {"MA": 25, "HE": 50, "EX": 200, "SE": 0}
+    assert res["per_class_areas"] == {
+        "MA": round(25 / 12800, 6),
+        "HE": round(50 / 12800, 6),
+        "EX": round(200 / 12800, 6),
+        "SE": 0.0,
+    }
+    assert res["lesion_counts"] == {"MA": 1, "HE": 1, "EX": 1, "SE": 0}
+    assert res["lesion_detected"] is True
+    assert res["lesions_detected"] is True
 
 
 def test_config_serialization(tmp_path: Path):

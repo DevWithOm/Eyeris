@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field
 
 
 class GradCAMResult(BaseModel):
+    status: str = "AVAILABLE"
     gradcam_heatmap_path: str | None = None
     overlay_image_path: str | None = None
     target_class: int = Field(ge=0, le=4)

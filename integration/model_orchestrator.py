@@ -1,3 +1,4 @@
+import json
 import math
 import os
 from pathlib import Path
@@ -17,6 +18,15 @@ def _load_valid_temperature_scaler(artifact_path: Path) -> tuple[Any | None, str
     if not artifact_path.is_file():
         return None, f"unavailable (artifact not found: {artifact_path})"
     try:
+        with open(artifact_path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        if not isinstance(payload, dict):
+            return None, "unavailable (calibration artifact must be a JSON object)"
+        if payload.get("is_fitted") is not True:
+            return None, "unavailable (calibration artifact is not marked as fitted)"
+        if "temperature" not in payload or not isinstance(payload["temperature"], (int, float)):
+            return None, "unavailable (calibration artifact missing numeric temperature)"
+
         from ai_models.explainability.calibration import TemperatureScaler
 
         scaler = TemperatureScaler.load(artifact_path)
@@ -259,12 +269,30 @@ def _run_segmentation_stage(
                 return unavailable_payload, provenance
 
             areas = seg.get("per_class_areas") or {}
-            lesion_areas = {
-                "hard_exudates_pixels": int(areas.get("EX", 0)),
-                "hemorrhages_pixels": int(areas.get("HE", 0)),
-                "microaneurysms_pixels": int(areas.get("MA", 0)),
-                "cotton_wool_spots_pixels": int(areas.get("SE", 0)),
-            }
+            pixel_counts = seg.get("per_class_pixel_counts")
+            raw_mask_shape = seg.get("mask_shape")
+            mask_shape = (
+                [int(raw_mask_shape[0]), int(raw_mask_shape[1])]
+                if isinstance(raw_mask_shape, (list, tuple)) and len(raw_mask_shape) == 2
+                else None
+            )
+            if isinstance(pixel_counts, dict):
+                lesion_areas = {
+                    "hard_exudates_pixels": int(pixel_counts.get("EX", 0)),
+                    "hemorrhages_pixels": int(pixel_counts.get("HE", 0)),
+                    "microaneurysms_pixels": int(pixel_counts.get("MA", 0)),
+                    "cotton_wool_spots_pixels": int(pixel_counts.get("SE", 0)),
+                }
+            elif mask_shape is not None:
+                total_mask_pixels = mask_shape[0] * mask_shape[1]
+                lesion_areas = {
+                    "hard_exudates_pixels": int(round(float(areas.get("EX", 0.0)) * total_mask_pixels)),
+                    "hemorrhages_pixels": int(round(float(areas.get("HE", 0.0)) * total_mask_pixels)),
+                    "microaneurysms_pixels": int(round(float(areas.get("MA", 0.0)) * total_mask_pixels)),
+                    "cotton_wool_spots_pixels": int(round(float(areas.get("SE", 0.0)) * total_mask_pixels)),
+                }
+            else:
+                lesion_areas = None
             detected = bool(
                 seg.get("lesions_detected")
                 if seg.get("lesions_detected") is not None
@@ -273,7 +301,7 @@ def _run_segmentation_stage(
             seg["status"] = "AVAILABLE"
             seg["lesions_detected"] = detected
             seg["lesion_detected"] = detected
-            seg["mask_shape"] = [512, 512]
+            seg["mask_shape"] = mask_shape
             seg["lesion_areas"] = lesion_areas
             seg["lesion_mask_path"] = seg.get("mask_path")
             seg["model_version"] = "unet-v1.0"
@@ -362,6 +390,70 @@ def _run_explainability_stage(
     cal_artifact = Path(cfg.get("calibration_artifact_path") or _DEFAULT_CALIBRATION_ARTIFACT)
     err_detail: str | None = None
 
+    # Do not run real Grad-CAM when classification is missing or mocked.
+    if classification_result is None:
+        return None, {
+            "available": False,
+            "status": "UNAVAILABLE",
+            "reason": "classification_unavailable",
+            "gradcam_target_layer": None,
+            "crop_borders": True,
+            "used_shared_tensor": False,
+            "calibration_method": "uncalibrated",
+            "is_calibrated": False,
+            "calibration_artifact_path": str(cal_artifact),
+            "calibration_artifact_status": "not_evaluated",
+            "is_mock": False,
+            "error": "Classification result unavailable; skipping Grad-CAM generation.",
+        }
+
+    if classification_result.get("is_mock"):
+        if not allow_mock:
+            return None, {
+                "available": False,
+                "status": "UNAVAILABLE",
+                "reason": "classification_is_mock",
+                "gradcam_target_layer": None,
+                "crop_borders": True,
+                "used_shared_tensor": False,
+                "calibration_method": "uncalibrated",
+                "is_calibrated": False,
+                "calibration_artifact_path": str(cal_artifact),
+                "calibration_artifact_status": "not_evaluated",
+                "is_mock": False,
+                "error": "Refusing real Grad-CAM against mocked classification when allow_mock=False.",
+            }
+        target_class = classification_result.get("predicted_grade", 2)
+        return (
+            {
+                "status": "MOCK",
+                "gradcam_heatmap_path": None,
+                "overlay_image_path": None,
+                "target_class": target_class,
+                "calibrated_confidence": None,
+                "raw_confidence": classification_result.get("raw_confidence"),
+                "uncertainty_score": 0.118,
+                "is_uncertain": False,
+                "is_calibrated": False,
+                "calibration_method": "uncalibrated",
+                "is_mock": True,
+            },
+            {
+                "available": True,
+                "status": "MOCK",
+                "reason": "classification_is_mock",
+                "gradcam_target_layer": None,
+                "crop_borders": True,
+                "used_shared_tensor": False,
+                "calibration_method": "uncalibrated",
+                "is_calibrated": False,
+                "calibration_artifact_path": str(cal_artifact),
+                "calibration_artifact_status": "not_evaluated",
+                "is_mock": True,
+                "error": None,
+            },
+        )
+
     try:
         from ai_models.classification.model import get_gradcam_target_layer
         from ai_models.classification.predict import get_cached_model
@@ -438,6 +530,7 @@ def _run_explainability_stage(
 
         uncertainty_score = round(norm_entropy, 4) if norm_entropy is not None else None
         explainability_payload = {
+            "status": "AVAILABLE",
             "gradcam_heatmap_path": saved_heatmap,
             "overlay_image_path": saved_overlay,
             "target_class": target_class if target_class is not None else gradcam_out.get("target_class", 0),
@@ -485,6 +578,7 @@ def _run_explainability_stage(
     target_class = classification_result.get("predicted_grade", 2)
     return (
         {
+            "status": "MOCK",
             "gradcam_heatmap_path": None,
             "overlay_image_path": None,
             "target_class": target_class,

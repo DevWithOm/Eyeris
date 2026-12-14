@@ -32,7 +32,7 @@ def get_report_for_case(case_id: str, db: Session) -> ScreeningReportResponse | 
     if record.predicted_grade is not None:
         classification_result = GradePredictionResult(
             predicted_grade=record.predicted_grade,
-            grade_name=record.grade_name or f"Grade {record.predicted_grade}",
+            grade_name=record.grade_name,
             raw_probabilities=None,
             referable_dr=record.referable,
             model_version=record.model_version,

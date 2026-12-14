@@ -17,7 +17,7 @@ class QualityAssessmentResult(BaseModel):
 
 class GradePredictionResult(BaseModel):
     predicted_grade: int = Field(ge=0, le=4)
-    grade_name: str
+    grade_name: str | None = None
     raw_probabilities: dict[str, float] | None = None
     raw_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     referable_dr: bool | None = None
@@ -38,6 +38,7 @@ class LesionSegmentationResult(BaseModel):
     lesion_detected: bool | None = None
     mask_shape: list[int] | None = None
     lesion_areas: LesionAreaSummary | None = None
+    per_class_areas: dict[str, float] | None = None
     lesion_mask_path: str | None = None
     model_version: str | None = None
 
