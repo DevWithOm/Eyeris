@@ -1,3 +1,147 @@
-<!doctype html>
-<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Retina Screening</title></head>
-<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EYERIS — AI Retinal Screening</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    /** @type {import('tailwindcss').Config} */
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'pearl-white': '#F7F9F8',
+            'deep-teal': '#167C80',
+            'turquoise': '#59C4C2',
+            'soft-aqua': '#DDF4F0',
+            'muted-coral': '#ED9A87',
+            'dark-charcoal': '#202B2B',
+            'muted-grey': '#7C8988',
+            'pure-white': '#FFFFFF',
+            'light-primary': '#167C80',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#DDF4F0',
+            'light-on-primary-container': '#003739',
+            'light-secondary': '#006A69',
+            'light-on-secondary': '#FFFFFF',
+            'light-secondary-container': '#DDF4F0',
+            'light-on-secondary-container': '#00504F',
+            'light-tertiary': '#8E4C3D',
+            'light-on-tertiary': '#FFFFFF',
+            'light-tertiary-container': '#FFEDE9',
+            'light-on-tertiary-container': '#551F13',
+            'light-error': '#BA1A1A',
+            'light-on-error': '#FFFFFF',
+            'light-error-container': '#FFDAD6',
+            'light-on-error-container': '#93000A',
+            'light-background': '#F7F9F8',
+            'light-on-background': '#202B2B',
+            'light-surface': '#F7F9F8',
+            'light-surface-dim': '#E3ECEA',
+            'light-surface-bright': '#FFFFFF',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-surface-container-low': '#F1F5F4',
+            'light-surface-container': '#EAF0EF',
+            'light-surface-container-high': '#E2E9E8',
+            'light-surface-container-highest': '#D8E5E4',
+            'light-on-surface': '#202B2B',
+            'light-surface-variant': '#E2E9E8',
+            'light-on-surface-variant': '#546160',
+            'light-outline': '#7C8988',
+            'light-outline-variant': '#D5DFDE',
+            'light-inverse-surface': '#202B2B',
+            'light-inverse-on-surface': '#F7F9F8',
+            'light-inverse-primary': '#59C4C2',
+            'light-grade-0': '#006C4C',
+            'light-on-grade-0': '#FFFFFF',
+            'light-grade-0-container': '#E3F6EE',
+            'light-on-grade-0-container': '#002114',
+            'light-grade-1': '#7B5900',
+            'light-on-grade-1': '#FFFFFF',
+            'light-grade-1-container': '#FFF3D6',
+            'light-on-grade-1-container': '#261900',
+            'light-grade-2': '#9E4300',
+            'light-on-grade-2': '#FFFFFF',
+            'light-grade-2-container': '#FFEDE6',
+            'light-on-grade-2-container': '#341100',
+            'light-grade-3': '#A63931',
+            'light-on-grade-3': '#FFFFFF',
+            'light-grade-3-container': '#FFEDEA',
+            'light-on-grade-3-container': '#410002',
+            'light-grade-4': '#B42628',
+            'light-on-grade-4': '#FFFFFF',
+            'light-grade-4-container': '#FFDAD6',
+            'light-on-grade-4-container': '#410003',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '24px',
+            '2xl': '28px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '48px',
+            'page-margin': '32px',
+          },
+          fontFamily: {
+            'display': ['"Manrope"', 'sans-serif'],
+            'headline': ['"Manrope"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Red Hat Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.75px', fontWeight: '700' }],
+            'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+            'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+            'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '150ms',
+            'surface-enter': '250ms',
+            'surface-exit': '150ms',
+          },
+          transitionDelay: {
+            'state-change': '0ms',
+            'surface-enter': '0ms',
+            'surface-exit': '0ms',
+          },
+          transitionTimingFunction: {
+            'state-change': 'ease-out',
+            'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+            'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
+  <div id="root" class="flex-1 flex flex-col min-h-screen"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

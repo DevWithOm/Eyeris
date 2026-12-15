@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" width="960" height="720">
+  <defs>
+    <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F7F9F8"/>
+      <stop offset="100%" stop-color="#E3F2EF"/>
+    </linearGradient>
+    <linearGradient id="layerTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8F8F5"/>
+      <stop offset="100%" stop-color="#BCE8E3"/>
+    </linearGradient>
+    <linearGradient id="layerMid" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#59C4C2"/>
+      <stop offset="100%" stop-color="#167C80"/>
+    </linearGradient>
+    <linearGradient id="layerDeep" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ED9A87"/>
+      <stop offset="100%" stop-color="#A63931"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#167C80" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  <rect width="960" height="720" fill="url(#bg3)"/>
+
+  <!-- 3D Isometric Retinal Tissue Stack -->
+  <g filter="url(#cardShadow)">
+    <!-- Layer 4 (Choroid / RPE base) -->
+    <polygon points="180,455 480,585 780,455 480,325" fill="#8E4C3D"/>
+    <polygon points="180,455 480,585 480,625 180,495" fill="#6B3428"/>
+    <polygon points="780,455 480,585 480,625 780,495" fill="#55271D"/>
+
+    <!-- Layer 3 (Photoreceptor / Outer Nuclear Layer) -->
+    <polygon points="180,375 480,505 780,375 480,245" fill="url(#layerDeep)"/>
+    <polygon points="180,375 480,505 480,545 180,415" fill="#C97462"/>
+    <polygon points="780,375 480,505 480,545 780,415" fill="#9E4B3A"/>
+
+    <!-- Layer 2 (Inner Plexiform / Vascular Plexus) -->
+    <polygon points="180,295 480,425 780,295 480,165" fill="#88DBD8"/>
+    <polygon points="180,295 480,425 480,465 180,335" fill="url(#layerMid)"/>
+    <polygon points="780,295 480,425 480,465 780,335" fill="#0F5A5D"/>
+
+    <!-- Layer 1 (Nerve Fiber Layer / Inner Limiting Membrane) -->
+    <polygon points="180,215 480,345 780,215 480,85" fill="url(#layerTop)" stroke="#59C4C2" stroke-width="2"/>
+    <polygon points="180,215 480,345 480,375 180,245" fill="#A5E2DC"/>
+    <polygon points="780,215 480,345 480,375 780,245" fill="#6BBFB8"/>
+  </g>
+
+  <!-- Retinal Micro-Vessels & Microaneurysm Lesion Markers on Surface -->
+  <g fill="none" stroke="#C43D2B" stroke-width="4" stroke-linecap="round" opacity="0.88">
+    <path d="M 285 215 Q 375 185, 455 218 T 650 205"/>
+    <path d="M 380 198 Q 430 245, 515 268"/>
+    <path d="M 525 208 Q 575 170, 625 162"/>
+    <path d="M 410 165 Q 455 155, 505 180"/>
+  </g>
+  <g>
+    <circle cx="465" cy="235" r="9" fill="#B42628"/>
+    <circle cx="465" cy="235" r="18" fill="none" stroke="#ED9A87" stroke-width="2.5"/>
+    <circle cx="555" cy="202" r="7" fill="#B42628"/>
+    <circle cx="555" cy="202" r="15" fill="none" stroke="#ED9A87" stroke-width="2"/>
+    <circle cx="385" cy="222" r="6" fill="#FFD166"/>
+  </g>
+</svg>

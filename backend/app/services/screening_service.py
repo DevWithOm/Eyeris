@@ -75,6 +75,11 @@ def process_screening_upload(file: UploadFile, db: Session) -> ScreeningResponse
     # 5. Return Validated Pydantic Schema
     return ScreeningResponse.model_validate(pipeline_output)
 
+def _build_image_url(record: ScreeningRecord) -> str | None:
+    if record.image_path:
+        return f"/storage/cases/{record.case_id}/{Path(record.image_path).name}"
+    return f"/storage/cases/{record.case_id}/fundus_input.jpg"
+
 def get_screening_by_case_id(case_id: str, db: Session) -> ScreeningDetailResponse | None:
     record = db.query(ScreeningRecord).filter(ScreeningRecord.case_id == case_id).first()
     if not record:
@@ -84,7 +89,7 @@ def get_screening_by_case_id(case_id: str, db: Session) -> ScreeningDetailRespon
         created_at=record.created_at,
         updated_at=record.updated_at,
         status=record.status,
-        image_url=f"/storage/cases/{record.case_id}/fundus_input.jpg",
+        image_url=_build_image_url(record),
         quality_gradable=record.is_gradable,
         overall_quality_score=record.overall_quality_score,
         predicted_grade=record.predicted_grade,
@@ -113,7 +118,7 @@ def list_all_screenings(db: Session, limit: int = 50, offset: int = 0) -> list[S
             created_at=r.created_at,
             updated_at=r.updated_at,
             status=r.status,
-            image_url=f"/storage/cases/{r.case_id}/fundus_input.jpg",
+            image_url=_build_image_url(r),
             quality_gradable=r.is_gradable,
             overall_quality_score=r.overall_quality_score,
             predicted_grade=r.predicted_grade,
@@ -129,25 +134,3 @@ def list_all_screenings(db: Session, limit: int = 50, offset: int = 0) -> list[S
         )
         for r in records
     ]
-    record = db.query(ScreeningRecord).filter(ScreeningRecord.case_id == case_id).first()
-    if not record:
-        return None
-    return ScreeningDetailResponse(
-        case_id=record.case_id,
-        created_at=record.created_at,
-        updated_at=record.updated_at,
-        status=record.status,
-        image_url=f"/storage/cases/{record.case_id}/fundus_input.jpg",
-        quality_gradable=record.is_gradable,
-        overall_quality_score=record.overall_quality_score,
-        predicted_grade=record.predicted_grade,
-        grade_name=record.grade_name,
-        calibrated_confidence=record.calibrated_confidence,
-        uncertainty_score=record.uncertainty_score,
-        referable=record.referable,
-        urgency=record.urgency,
-        rationale=record.rationale,
-        action_required=record.action_required,
-        model_version=record.model_version,
-        execution_time_ms=record.execution_time_ms,
-    )

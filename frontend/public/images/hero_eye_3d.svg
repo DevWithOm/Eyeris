@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#EAF7F5"/>
+      <stop offset="100%" stop-color="#DDF4F0"/>
+    </radialGradient>
+    <radialGradient id="sclera" cx="42%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#EFF6F5"/>
+      <stop offset="85%" stop-color="#CFE4E2"/>
+      <stop offset="100%" stop-color="#9DC2BF"/>
+    </radialGradient>
+    <radialGradient id="irisGrad" cx="45%" cy="42%" r="52%">
+      <stop offset="0%" stop-color="#7EE2DF"/>
+      <stop offset="40%" stop-color="#2FA6A5"/>
+      <stop offset="78%" stop-color="#167C80"/>
+      <stop offset="100%" stop-color="#0B474A"/>
+    </radialGradient>
+    <radialGradient id="pupilGrad" cx="40%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#2B3D3E"/>
+      <stop offset="65%" stop-color="#132021"/>
+      <stop offset="100%" stop-color="#081011"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="60%" stop-color="#59C4C2" stop-opacity="0"/>
+      <stop offset="82%" stop-color="#59C4C2" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#167C80" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="nerveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#59C4C2" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#167C80" stop-opacity="0.25"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#167C80" flood-opacity="0.18"/>
+    </filter>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="800" fill="url(#bgGlow)"/>
+
+  <!-- Subtle orbital diagnostic rings -->
+  <circle cx="400" cy="400" r="320" fill="url(#halo)"/>
+  <circle cx="400" cy="400" r="295" fill="none" stroke="#59C4C2" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="8 10"/>
+  <circle cx="400" cy="400" r="335" fill="none" stroke="#167C80" stroke-opacity="0.14" stroke-width="1"/>
+
+  <!-- Retinal neural network filaments extending from back of globe -->
+  <g stroke="url(#nerveGrad)" stroke-width="2" fill="none" opacity="0.75">
+    <path d="M165 445 C 120 420, 95 360, 110 295"/>
+    <path d="M175 495 C 115 505, 85 555, 115 610"/>
+    <path d="M635 355 C 685 330, 710 270, 690 205"/>
+    <path d="M625 455 C 685 480, 710 545, 675 615"/>
+    <path d="M220 235 C 175 180, 195 125, 250 110"/>
+    <path d="M580 565 C 615 625, 595 680, 540 695"/>
+  </g>
+  <g fill="#59C4C2" filter="url(#glow)">
+    <circle cx="110" cy="295" r="5"/>
+    <circle cx="115" cy="610" r="5"/>
+    <circle cx="690" cy="205" r="5"/>
+    <circle cx="675" cy="615" r="5"/>
+    <circle cx="250" cy="110" r="4.5"/>
+    <circle cx="540" cy="695" r="4.5"/>
+  </g>
+
+  <!-- 3D Eyeball Globe -->
+  <g filter="url(#softShadow)">
+    <circle cx="400" cy="400" r="235" fill="url(#sclera)"/>
+  </g>
+
+  <!-- Subtle vascular mesh on sclera -->
+  <g stroke="#ED9A87" stroke-opacity="0.35" stroke-width="2" fill="none" stroke-linecap="round">
+    <path d="M195 340 Q 245 355, 285 330"/>
+    <path d="M210 475 Q 255 460, 290 480"/>
+    <path d="M605 345 Q 555 360, 520 335"/>
+    <path d="M590 470 Q 545 455, 515 475"/>
+  </g>
+
+  <!-- Retinal AI mapping grid inside globe -->
+  <g stroke="#59C4C2" stroke-opacity="0.22" stroke-width="1.25" fill="none">
+    <ellipse cx="400" cy="400" rx="225" ry="90" transform="rotate(-18 400 400)"/>
+    <ellipse cx="400" cy="400" rx="225" ry="90" transform="rotate(72 400 400)"/>
+    <ellipse cx="400" cy="400" rx="185" ry="185"/>
+  </g>
+
+  <!-- Corneal limbus & Iris -->
+  <circle cx="400" cy="400" r="126" fill="#0E5255" opacity="0.25"/>
+  <circle cx="400" cy="400" r="118" fill="url(#irisGrad)" stroke="#167C80" stroke-width="3"/>
+
+  <!-- Iris radial striations & AI neural nodes -->
+  <g stroke="#A6F2EF" stroke-opacity="0.32" stroke-width="1.4" stroke-linecap="round">
+    <line x1="400" y1="292" x2="400" y2="335"/>
+    <line x1="400" y1="465" x2="400" y2="508"/>
+    <line x1="292" y1="400" x2="335" y2="400"/>
+    <line x1="465" y1="400" x2="508" y2="400"/>
+    <line x1="324" y1="324" x2="354" y2="354"/>
+    <line x1="446" y1="446" x2="476" y2="476"/>
+    <line x1="476" y1="324" x2="446" y2="354"/>
+    <line x1="354" y1="446" x2="324" y2="476"/>
+    <line x1="358" y1="300" x2="375" y2="340"/>
+    <line x1="442" y1="300" x2="425" y2="340"/>
+    <line x1="358" y1="500" x2="375" y2="460"/>
+    <line x1="442" y1="500" x2="425" y2="460"/>
+    <line x1="300" y1="358" x2="340" y2="375"/>
+    <line x1="500" y1="358" x2="460" y2="375"/>
+    <line x1="300" y1="442" x2="340" y2="425"/>
+    <line x1="500" y1="442" x2="460" y2="425"/>
+  </g>
+
+  <!-- Pupil -->
+  <circle cx="400" cy="400" r="52" fill="url(#pupilGrad)"/>
+  <circle cx="400" cy="400" r="56" fill="none" stroke="#59C4C2" stroke-opacity="0.65" stroke-width="2" filter="url(#glow)"/>
+
+  <!-- Macula / Neural targeting reticle -->
+  <g stroke="#7EE2DF" stroke-opacity="0.7" stroke-width="1.5" fill="none">
+    <circle cx="400" cy="400" r="146" stroke-dasharray="16 10"/>
+    <path d="M 380 400 L 392 400 M 408 400 L 420 400 M 400 380 L 400 392 M 400 408 L 400 420"/>
+  </g>
+
+  <!-- Specular 3D glass highlights -->
+  <ellipse cx="352" cy="345" rx="34" ry="20" transform="rotate(-32 352 345)" fill="#FFFFFF" opacity="0.72"/>
+  <circle cx="436" cy="436" r="9" fill="#FFFFFF" opacity="0.45"/>
+  <ellipse cx="330" cy="275" rx="70" ry="24" transform="rotate(-28 330 275)" fill="#FFFFFF" opacity="0.32"/>
+
+  <!-- Floating AI telemetry nodes -->
+  <g filter="url(#glow)">
+    <circle cx="290" cy="245" r="7" fill="#FFFFFF" stroke="#167C80" stroke-width="3"/>
+    <circle cx="518" cy="260" r="7" fill="#FFFFFF" stroke="#167C80" stroke-width="3"/>
+    <circle cx="535" cy="520" r="7" fill="#FFFFFF" stroke="#167C80" stroke-width="3"/>
+    <circle cx="265" cy="525" r="7" fill="#FFFFFF" stroke="#59C4C2" stroke-width="3"/>
+  </g>
+</svg>

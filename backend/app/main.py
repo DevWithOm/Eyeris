@@ -1,5 +1,7 @@
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 
 from backend.app.api.routes.health import router as health_router
@@ -37,6 +39,11 @@ app.include_router(screenings_router, prefix="/api/v1")
 
 # Backward compatibility / legacy endpoints
 app.include_router(health_router, prefix="/api")
+
+# Serve stored case images and explainability overlays
+storage_dir = Path(settings.storage_root)
+storage_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/storage", StaticFiles(directory=str(storage_dir), check_dir=False), name="storage")
 
 @app.get("/")
 def root():

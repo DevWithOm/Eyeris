@@ -1,4 +1,14 @@
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
+const API_ORIGIN = BASE.replace(/\/api(\/v1)?\/?$/, "");
+
+export function resolveAssetUrl(path) {
+  if (!path) return null;
+  if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("data:") || path.startsWith("blob:")) {
+    return path;
+  }
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return `${API_ORIGIN}${normalized}`;
+}
 
 export class ApiError extends Error {
   constructor(message, status, data = null) {
@@ -40,7 +50,6 @@ export async function apiRequest(path, options = {}) {
   return response.json();
 }
 
-// Service Methods
 export async function checkHealth() {
   return apiRequest("/health");
 }

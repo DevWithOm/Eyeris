@@ -26,24 +26,30 @@ export default function Reports() {
 
   if (loading) {
     return (
-      <div className="page-container loading-container">
-        <span className="spinner"></span>
-        <p>Compiling clinical report for case {caseId}...</p>
-      </div>
+      <main className="flex-1 w-full max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-page-margin py-gutter-xl">
+        <div className="bg-pure-white rounded-2xl border border-light-outline-variant p-gutter-xl text-center font-body text-body-md text-light-on-surface-variant">
+          Compiling clinical report for case {caseId}...
+        </div>
+      </main>
     );
   }
 
   if (error || !report) {
     return (
-      <div className="page-container">
-        <div className="error-box">
-          <h2>Report Generation Error</h2>
-          <p>{error || "Unable to compile report."}</p>
-          <div className="mt-3">
-            <Link to="/history" className="btn btn-primary">Return to History</Link>
-          </div>
+      <main className="flex-1 w-full max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-page-margin py-gutter-xl">
+        <div className="bg-pure-white rounded-2xl border border-light-outline-variant p-gutter-xl flex flex-col items-start gap-gutter-md shadow-sm">
+          <h1 className="font-headline text-headline-md text-light-on-surface">Report Generation Error</h1>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            {error || "Unable to compile report."}
+          </p>
+          <Link
+            to="/history"
+            className="inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-6 py-2.5 font-body text-label-lg"
+          >
+            Return to History
+          </Link>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -53,100 +59,128 @@ export default function Reports() {
   const classification = result.classification || {};
 
   return (
-    <div className="page-container report-page">
-      {/* Non-Printable Header & Toolbar */}
-      <div className="no-print report-toolbar">
-        <div>
-          <Link to={`/screening/${caseId}`} className="link-back">← Back to Case Details</Link>
-          <h1 className="page-title mt-1">Screening Summary Report</h1>
-          <p className="page-subtitle">Standardized clinical summary for patient record integration and referral handoff.</p>
+    <main className="flex-1 w-full max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-page-margin py-gutter-xl flex flex-col gap-gutter-lg">
+      <div className="no-print flex flex-wrap items-center justify-between gap-gutter-md">
+        <div className="flex flex-col gap-gutter-xs">
+          <Link to={`/screening/${caseId}`} className="font-body text-label-md text-light-primary hover:underline">
+            ← Back to Case Analysis
+          </Link>
+          <h1 className="font-headline text-headline-lg text-light-on-surface">Screening Summary Report</h1>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            Standardized clinical summary for patient record integration and referral handoff.
+          </p>
         </div>
 
-        <div className="report-actions">
-          <button onClick={() => window.print()} className="btn btn-primary">
-            🖨 Print / Export PDF
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary text-light-on-primary px-6 py-3 font-body text-label-lg shadow-sm hover:bg-light-secondary transition-colors duration-state-change ease-state-change"
+        >
+          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+            print
+          </span>
+          <span>Print / Export PDF</span>
+        </button>
       </div>
 
-      {/* Printable Report Document Sheet */}
-      <article className="report-sheet">
-        <header className="report-sheet-header">
-          <div className="report-brand">
-            <h2>EYERIS Screening Decision Support</h2>
-            <p className="report-subtext">Automated Diabetic Retinopathy Triage System • SIH PS26038</p>
+      <article className="bg-pure-white rounded-2xl border border-light-outline-variant p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+        <header className="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+          <div className="flex flex-col gap-gutter-xs">
+            <h2 className="font-headline text-headline-md text-light-on-surface">EYERIS Screening Decision Support</h2>
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              Automated Diabetic Retinopathy Triage System
+            </p>
           </div>
-          <div className="report-meta">
-            <div><strong>Report ID:</strong> {report.report_id}</div>
-            <div><strong>Case ID:</strong> <code className="case-id">{report.case_id}</code></div>
-            <div><strong>Generated:</strong> {new Date(report.generated_at).toLocaleString()}</div>
+          <div className="flex flex-col gap-1 font-body text-body-md text-light-on-surface-variant">
+            <div>
+              <strong className="text-light-on-surface">Report ID:</strong>{" "}
+              <span className="font-mono text-mono-sm">{report.report_id}</span>
+            </div>
+            <div>
+              <strong className="text-light-on-surface">Case ID:</strong>{" "}
+              <span className="font-mono text-mono-sm">{report.case_id}</span>
+            </div>
+            <div>
+              <strong className="text-light-on-surface">Generated:</strong>{" "}
+              {new Date(report.generated_at).toLocaleString()}
+            </div>
           </div>
         </header>
 
-        <hr className="report-divider" />
-
-        {/* Clinical Summary Section */}
-        <section className="report-section">
-          <h3>1. Clinical Triage Summary</h3>
-          <div className="report-grid">
-            <div className="report-field">
-              <span className="field-label">Referral Recommendation:</span>
-              <span className={`field-value font-bold ${decision.referral_recommended ? "text-danger" : "text-success"}`}>
-                {decision.referral_recommended ? "REFERRAL TO OPHTHALMOLOGIST RECOMMENDED" : "ROUTINE ANNUAL RESCREENING"}
+        <section className="flex flex-col gap-gutter-md">
+          <h3 className="font-headline text-title-lg text-light-on-surface">1. Clinical Triage Summary</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span className="font-body text-label-md text-light-on-surface-variant">Referral Recommendation</span>
+              <span
+                className={`font-body text-title-md ${
+                  decision.referral_recommended ? "text-light-tertiary" : "text-light-grade-0"
+                }`}
+              >
+                {decision.referral_recommended
+                  ? "REFERRAL TO OPHTHALMOLOGIST RECOMMENDED"
+                  : "ROUTINE ANNUAL RESCREENING"}
               </span>
             </div>
-            <div className="report-field">
-              <span className="field-label">Urgency Timeframe:</span>
-              <span className="field-value font-bold">
+            <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span className="font-body text-label-md text-light-on-surface-variant">Urgency Timeframe</span>
+              <span className="font-body text-title-md text-light-on-surface">
                 {decision.urgency ? decision.urgency.replace("_", " ").toUpperCase() : "ROUTINE"}
               </span>
             </div>
-            <div className="report-field">
-              <span className="field-label">DR Severity Grade:</span>
-              <span className="field-value">
-                {classification.grade_name || (classification.predicted_grade != null ? `Grade ${classification.predicted_grade}` : "Model Unavailable — Manual Review")}
+            <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span className="font-body text-label-md text-light-on-surface-variant">DR Severity Grade</span>
+              <span className="font-body text-body-md text-light-on-surface">
+                {classification.grade_name ||
+                  (classification.predicted_grade != null
+                    ? `Grade ${classification.predicted_grade}`
+                    : "Model Unavailable — Manual Review")}
               </span>
             </div>
-            <div className="report-field">
-              <span className="field-label">Overall Quality Assessment:</span>
-              <span className="field-value">
-                {quality.is_gradable ? "GRADABLE" : "UNGRADABLE"} ({quality.overall_quality_score != null ? `${(quality.overall_quality_score * 100).toFixed(0)}%` : "N/A"})
+            <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+              <span className="font-body text-label-md text-light-on-surface-variant">Overall Quality Assessment</span>
+              <span className="font-body text-body-md text-light-on-surface">
+                {quality.is_gradable ? "GRADABLE" : "UNGRADABLE"} (
+                {quality.overall_quality_score != null ? `${(quality.overall_quality_score * 100).toFixed(0)}%` : "N/A"})
               </span>
             </div>
           </div>
         </section>
 
-        {/* Clinical Rationale & Action Required */}
-        <section className="report-section">
-          <h3>2. Decision Rationale & Recommended Actions</h3>
-          <div className="callout-box">
-            <p><strong>Rationale:</strong> {decision.rationale || "Automated rule evaluation completed."}</p>
-            <p className="mt-2"><strong>Recommended Action:</strong> {decision.action_required || "Routine clinical follow-up."}</p>
+        <section className="flex flex-col gap-gutter-sm">
+          <h3 className="font-headline text-title-lg text-light-on-surface">2. Decision Rationale &amp; Next Steps</h3>
+          <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs font-body text-body-md text-light-on-surface">
+            <p>
+              <strong>Rationale:</strong> {decision.rationale || "Automated rule evaluation completed."}
+            </p>
+            <p>
+              <strong>Recommended Action:</strong> {decision.action_required || "Routine clinical follow-up."}
+            </p>
           </div>
         </section>
 
-        {/* Raw Markdown Output */}
-        <section className="report-section markdown-summary-section">
-          <h3>3. Complete Screening Manifest</h3>
-          <pre className="markdown-pre">{report.summary_markdown}</pre>
+        <section className="flex flex-col gap-gutter-sm">
+          <h3 className="font-headline text-title-lg text-light-on-surface">3. Complete Screening Manifest</h3>
+          <pre className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-md font-mono text-mono-sm text-light-on-surface whitespace-pre-wrap overflow-x-auto">
+            {report.summary_markdown}
+          </pre>
         </section>
 
-        {/* Clinical Sign-off & Regulatory Notice */}
-        <footer className="report-sheet-footer">
-          <div className="signoff-box">
-            <p><strong>Reviewing Clinician Sign-Off:</strong></p>
-            <div className="signature-line">
-              <span>Signature: ___________________________</span>
-              <span>Date: _______________</span>
-            </div>
+        <footer className="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-md font-body text-body-md text-light-on-surface">
+            <span>
+              <strong>Reviewing Clinician Signature:</strong> ___________________________
+            </span>
+            <span>
+              <strong>Date:</strong> _______________
+            </span>
           </div>
-
-          <p className="report-disclaimer">
-            <strong>IMPORTANT REGULATORY NOTICE:</strong> This document was generated by the EYERIS research screening prototype (SIH PS26038). It does not represent an automated clinical diagnosis. Confirmation by a certified optometrist or ophthalmologist is mandatory prior to medical intervention.
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            AI-generated screening support. Results require review and confirmation by a qualified clinician prior to
+            medical intervention.
           </p>
         </footer>
       </article>
-    </div>
+    </main>
   );
 }
-
