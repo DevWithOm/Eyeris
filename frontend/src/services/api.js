@@ -69,3 +69,23 @@ export async function getReport(caseId) {
 export async function getExplanation(caseId) {
   return apiRequest(`/screenings/${encodeURIComponent(caseId)}/explanation`);
 }
+
+export async function getEvidenceAnalysis(caseId) {
+  return apiRequest(`/evidence/${encodeURIComponent(caseId)}`);
+}
+
+export async function submitClinicianFeedback(caseId, payload) {
+  return apiRequest(`/evidence/${encodeURIComponent(caseId)}/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function recomputeNBERecommendations(caseId, constraints) {
+  return apiRequest(`/evidence/${encodeURIComponent(caseId)}/nbe`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(constraints),
+  });
+}
