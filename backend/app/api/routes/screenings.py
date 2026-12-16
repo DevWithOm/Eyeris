@@ -8,6 +8,7 @@ from backend.app.schemas.screening import (
     ScreeningDetailResponse,
     ScreeningReportResponse,
     ScreeningResponse,
+    ScreeningReviewUpdate,
 )
 from backend.app.services.explanation_service import get_explanation_for_case
 from backend.app.services.report_service import get_report_for_case
@@ -15,6 +16,7 @@ from backend.app.services.screening_service import (
     get_screening_by_case_id,
     list_all_screenings,
     process_screening_upload,
+    update_screening_review,
 )
 
 router = APIRouter(prefix="/screenings", tags=["screenings"])
@@ -83,3 +85,18 @@ def get_screening_explanation(case_id: str, db: Session = Depends(get_db)):
             detail=f"Explanation for case '{case_id}' not found.",
         )
     return explanation
+
+
+@router.patch("/{case_id}/review", response_model=ScreeningDetailResponse)
+def update_review_status(
+    case_id: str,
+    review: ScreeningReviewUpdate,
+    db: Session = Depends(get_db),
+):
+    updated = update_screening_review(case_id=case_id, review=review, db=db)
+    if not updated:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Screening case '{case_id}' not found.",
+        )
+    return updated

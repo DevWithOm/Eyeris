@@ -1,6 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { getReport } from "../services/api";
+import { useParams } from "react-router-dom";
+
+function handleDownloadMarkdown(report) {
+  if (!report) return;
+  const blob = new Blob([report.summary_markdown || ""], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${report.case_id || "eyeris-report"}.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function Reports() {
   const { caseId } = useParams();
@@ -71,16 +83,25 @@ export default function Reports() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary text-light-on-primary px-6 py-3 font-body text-label-lg shadow-sm hover:bg-light-secondary transition-colors duration-state-change ease-state-change"
-        >
-          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-            print
-          </span>
-          <span>Print / Export PDF</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={() => handleDownloadMarkdown(report)}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-pure-white text-light-primary border border-light-outline-variant px-5 py-3 font-body text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+          >
+            <span>Download Markdown</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary text-light-on-primary px-6 py-3 font-body text-label-lg shadow-sm hover:bg-light-secondary transition-colors duration-state-change ease-state-change"
+          >
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              print
+            </span>
+            <span>Print / Export PDF</span>
+          </button>
+        </div>
       </div>
 
       <article className="bg-pure-white rounded-2xl border border-light-outline-variant p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
@@ -119,6 +140,8 @@ export default function Reports() {
               >
                 {decision.referral_recommended
                   ? "REFERRAL TO OPHTHALMOLOGIST RECOMMENDED"
+                  : decision.urgency === "manual_review" || decision.urgency === "recapture_required"
+                  ? "MANUAL REVIEW / RECAPTURE REQUIRED"
                   : "ROUTINE ANNUAL RESCREENING"}
               </span>
             </div>
@@ -140,8 +163,12 @@ export default function Reports() {
             <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-1">
               <span className="font-body text-label-md text-light-on-surface-variant">Overall Quality Assessment</span>
               <span className="font-body text-body-md text-light-on-surface">
-                {quality.is_gradable ? "GRADABLE" : "UNGRADABLE"} (
-                {quality.overall_quality_score != null ? `${(quality.overall_quality_score * 100).toFixed(0)}%` : "N/A"})
+                {quality.overall_quality_score == null && !quality.is_gradable
+                  ? "UNAVAILABLE"
+                  : quality.is_gradable
+                  ? "GRADABLE"
+                  : "UNGRADABLE"}{" "}
+                ({quality.overall_quality_score != null ? `${(quality.overall_quality_score * 100).toFixed(0)}%` : "N/A"})
               </span>
             </div>
           </div>

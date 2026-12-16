@@ -13,7 +13,7 @@ class ScreeningRecord(Base):
     status: Mapped[str] = mapped_column(String(32), default="created", nullable=False)
     
     # Image Quality Assessment
-    is_gradable: Mapped[bool | None] = mapped_column(Boolean, default=True, nullable=True)
+    is_gradable: Mapped[bool | None] = mapped_column(Boolean, default=None, nullable=True)
     overall_quality_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     
     # Classification & Grading
@@ -25,7 +25,7 @@ class ScreeningRecord(Base):
     uncertainty_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     
     # Clinical Decision & Escalation
-    referable: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)
+    referable: Mapped[bool | None] = mapped_column(Boolean, default=None, nullable=True)
     urgency: Mapped[str | None] = mapped_column(String(32), nullable=True)
     rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
     action_required: Mapped[str | None] = mapped_column(Text, nullable=True)

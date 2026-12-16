@@ -323,12 +323,21 @@ class RetinalQualityAssessor:
         touches_right = np.any(fg_mask[:, -margin:])
         edge_touch_count = sum([touches_top, touches_bottom, touches_left, touches_right])
 
+        symmetric_tb_only = (
+            touches_top
+            and touches_bottom
+            and not touches_left
+            and not touches_right
+            and fov_ratio >= self.config.review_fov_ratio
+        )
+        clipped_by_edges = (edge_touch_count >= 2) and not symmetric_tb_only
+
         if fov_ratio < self.config.min_fov_ratio:
             fov_status = FOVStatus.INSUFFICIENT
             reasons.append(QualityReason.FOV_TOO_SMALL.value)
-        elif fov_ratio < self.config.review_fov_ratio or edge_touch_count >= 2:
+        elif fov_ratio < self.config.review_fov_ratio or clipped_by_edges:
             fov_status = FOVStatus.PARTIAL_CLIPPED
-            if edge_touch_count >= 2:
+            if clipped_by_edges:
                 reasons.append(QualityReason.FOV_CLIPPED.value)
         else:
             fov_status = FOVStatus.ADEQUATE

@@ -214,7 +214,10 @@ def generate_gradcam(
     device: Optional[Union[torch.device, str]] = None,
     transform: Optional[Any] = None,
     image_size: Tuple[int, int] = (224, 224),
-    crop_borders: bool = False
+    crop_borders: bool = False,
+    preprocessed_tensor: Optional[torch.Tensor] = None,
+    crop_box: Optional[Tuple[int, int, int, int]] = None,
+    processed_image: Optional[Image.Image] = None,
 ) -> Dict[str, Any]:
     """
     Generates a Grad-CAM saliency heatmap for a retinal fundus image.
@@ -260,14 +263,7 @@ def generate_gradcam(
     # 1. Load and validate the input retinal image
     pil_image, original_size = load_retinal_image(image_path)
 
-    # 2. Border cropping (avoids double-cropping if already cropped)
-    if crop_borders:
-        processed_image, crop_box = crop_fundus_borders(pil_image)
-    else:
-        processed_image = pil_image
-        crop_box = None
-
-    # 3. Determine execution device
+    # 2. Determine execution device
     if device is None:
         try:
             device = next(model.parameters()).device
@@ -276,15 +272,35 @@ def generate_gradcam(
     else:
         device = torch.device(device)
 
-    # 4. Resolve target convolutional layer
+    # 3. Resolve target convolutional layer
     layer_name, target_module = resolve_target_layer(model, target_layer)
 
-    # 5. Preprocess image for model input
-    if transform is None:
-        transform = get_default_preprocessing(image_size=image_size)
+    # 4. Reuse caller-supplied preprocessed tensor when provided (ensures exact tensor parity)
+    used_shared_tensor = preprocessed_tensor is not None
+    if preprocessed_tensor is not None:
+        if not isinstance(preprocessed_tensor, torch.Tensor):
+            raise TypeError(f"preprocessed_tensor must be a torch.Tensor, got {type(preprocessed_tensor)}")
+        tensor_prepared = preprocessed_tensor.detach().clone()
+        if tensor_prepared.ndim == 3:
+            tensor_prepared = tensor_prepared.unsqueeze(0)
+        if tensor_prepared.ndim != 4 or tensor_prepared.shape[0] != 1:
+            raise ValueError(f"Expected preprocessed_tensor shape [1, C, H, W], got {list(tensor_prepared.shape)}")
+        input_tensor = tensor_prepared.to(device)
+        input_tensor.requires_grad_(True)
+        if processed_image is None:
+            processed_image = pil_image.crop(crop_box) if crop_box is not None else pil_image
+    else:
+        if crop_borders:
+            processed_image, crop_box = crop_fundus_borders(pil_image)
+        else:
+            processed_image = pil_image
+            crop_box = None
 
-    input_tensor = transform(processed_image).unsqueeze(0).to(device)
-    input_tensor.requires_grad_(True)
+        if transform is None:
+            transform = get_default_preprocessing(image_size=image_size)
+
+        input_tensor = transform(processed_image).unsqueeze(0).to(device)
+        input_tensor.requires_grad_(True)
 
     # 6. Set up forward and backward hooks with activation cloning for safety
     activations: Optional[torch.Tensor] = None
@@ -391,12 +407,14 @@ def generate_gradcam(
             "original_image": pil_image,
             "processed_image": processed_image,
             "class_probabilities": class_probs,
+            "logits": logits[0].detach().cpu().tolist(),
             "metadata": {
                 "method": "Grad-CAM",
                 "image_path": str(Path(image_path).resolve()) if isinstance(image_path, (str, Path)) else "PIL.Image",
-                "image_size": list(image_size),
+                "image_size": list(input_tensor.shape[-2:]),
                 "device": str(device),
-                "crop_borders": crop_borders
+                "crop_borders": crop_borders if not used_shared_tensor else (crop_box is not None),
+                "used_shared_tensor": used_shared_tensor,
             }
         }
 

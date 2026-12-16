@@ -34,32 +34,36 @@ def load_segmentation_model(
     config: Optional[SegmentationConfig] = None,
     device: Optional[str] = None,
 ) -> Tuple[Optional[UNet], str]:
-    """Loads U-Net model from checkpoint if available, or returns uninitialized model."""
+    """Loads U-Net model from a validated checkpoint; fails closed (returns None) if unavailable."""
     cfg = config or SegmentationConfig()
     dev = device or cfg.device
 
-    model = UNet(
-        in_channels=cfg.in_channels,
-        num_classes=cfg.num_classes,
-        base_channels=cfg.base_channels,
-        bilinear=cfg.bilinear,
-    ).to(dev)
-    model.eval()
-
     # Determine checkpoint path
     ckpt = checkpoint_path or os.path.join(cfg.checkpoint_dir, "best_model.pth")
-    if os.path.exists(ckpt):
-        try:
-            checkpoint = torch.load(ckpt, map_location=dev, weights_only=False)
-            if "model_state_dict" in checkpoint:
-                model.load_state_dict(checkpoint["model_state_dict"])
-            else:
-                model.load_state_dict(checkpoint)
-            return model, str(ckpt)
-        except Exception as e:
-            return model, f"uninitialized (load error: {e})"
+    if not ckpt or not os.path.isfile(ckpt):
+        return None, f"unavailable (checkpoint not found: {ckpt})"
 
-    return model, "uninitialized (no checkpoint found)"
+    try:
+        checkpoint = torch.load(ckpt, map_location=dev, weights_only=False)
+        if not isinstance(checkpoint, dict):
+            return None, f"unavailable (invalid checkpoint payload type: {type(checkpoint).__name__})"
+
+        state_dict = checkpoint["model_state_dict"] if "model_state_dict" in checkpoint else checkpoint
+        if not isinstance(state_dict, dict) or not state_dict:
+            return None, "unavailable (empty or invalid state_dict)"
+
+        model = UNet(
+            in_channels=cfg.in_channels,
+            num_classes=cfg.num_classes,
+            base_channels=cfg.base_channels,
+            bilinear=cfg.bilinear,
+        )
+        model.load_state_dict(state_dict, strict=True)
+        model.to(dev)
+        model.eval()
+        return model, str(ckpt)
+    except Exception as e:
+        return None, f"unavailable (load error: {e})"
 
 
 def preprocess_image_for_inference(
@@ -177,27 +181,42 @@ def segment_lesions(
     """
     cfg = config or SegmentationConfig()
     dev = cfg.device
+    resolved_ckpt = str(checkpoint_path or os.path.join(cfg.checkpoint_dir, "best_model.pth"))
 
-    # 1. Preprocess input
+    # 1. Load model strictly first — fail closed if checkpoint is absent or invalid
+    model, ckpt_status = load_segmentation_model(
+        checkpoint_path=checkpoint_path,
+        config=cfg,
+        device=dev,
+    )
+    if model is None:
+        return {
+            "mask_path": None,
+            "overlay_path": None,
+            "mask_shape": None,
+            "lesion_detected": None,
+            "lesions_detected": None,
+            "lesion_counts": None,
+            "lesion_area_ratio": None,
+            "confidence": None,
+            "per_class_areas": None,
+            "per_class_pixel_counts": None,
+            "classes": list(cfg.classes),
+            "checkpoint_status": ckpt_status,
+            "checkpoint_path": resolved_ckpt,
+            "status": "UNAVAILABLE",
+        }
+
+    # 2. Preprocess input
     input_tensor, original_bgr, (orig_w, orig_h) = preprocess_image_for_inference(
         image_input=image_input,
         img_size=cfg.img_size,
     )
     input_tensor = input_tensor.to(dev)
 
-    # 2. Load model
-    model, ckpt_status = load_segmentation_model(
-        checkpoint_path=checkpoint_path,
-        config=cfg,
-        device=dev,
-    )
-
     # 3. Predict probabilities
     with torch.no_grad():
-        if model is not None:
-            probs = model.predict_probabilities(input_tensor).squeeze(0).cpu().numpy()  # (C, H, W)
-        else:
-            probs = np.zeros((cfg.num_classes, cfg.img_size[0], cfg.img_size[1]), dtype=np.float32)
+        probs = model.predict_probabilities(input_tensor).squeeze(0).cpu().numpy()  # (C, H, W)
 
     # 4. Binarize per class using configured thresholds
     binary_masks = np.zeros_like(probs, dtype=np.uint8)
@@ -206,9 +225,11 @@ def segment_lesions(
         binary_masks[c_idx] = (probs[c_idx] >= thresh).astype(np.uint8)
 
     # 5. Connected components and morphological lesion counting
+    mask_h, mask_w = int(binary_masks.shape[1]), int(binary_masks.shape[2])
+    mask_total_pixels = mask_h * mask_w
     lesion_counts: Dict[str, int] = {}
     per_class_areas: Dict[str, float] = {}
-    total_pixels = orig_w * orig_h
+    per_class_pixel_counts: Dict[str, int] = {}
 
     for c_idx, c_name in enumerate(cfg.classes):
         mask_c = binary_masks[c_idx]
@@ -216,12 +237,13 @@ def segment_lesions(
         num_labels, _ = cv2.connectedComponents(mask_c)
         lesion_counts[c_name] = max(0, num_labels - 1)  # Subtract background label
 
-        # Scaled area fraction
-        area_pixels = np.sum(mask_c > 0)
-        per_class_areas[c_name] = round(float(area_pixels / (cfg.img_size[0] * cfg.img_size[1])), 6)
+        # Exact pixel count and normalized area fraction on the predicted mask grid
+        area_pixels = int(np.sum(mask_c > 0))
+        per_class_pixel_counts[c_name] = area_pixels
+        per_class_areas[c_name] = round(float(area_pixels / mask_total_pixels), 6) if mask_total_pixels > 0 else 0.0
 
-    total_lesion_pixels = np.sum(np.max(binary_masks, axis=0) > 0)
-    total_area_ratio = round(float(total_lesion_pixels / (cfg.img_size[0] * cfg.img_size[1])), 6)
+    total_lesion_pixels = int(np.sum(np.max(binary_masks, axis=0) > 0))
+    total_area_ratio = round(float(total_lesion_pixels / mask_total_pixels), 6) if mask_total_pixels > 0 else 0.0
     lesion_detected = bool(total_lesion_pixels > 0)
 
     # Confidence calculation: mean probability in detected lesion regions
@@ -258,13 +280,17 @@ def segment_lesions(
     return {
         "mask_path": mask_path,
         "overlay_path": overlay_path,
+        "mask_shape": [mask_h, mask_w],
         "lesion_detected": lesion_detected,
+        "lesions_detected": lesion_detected,
         "lesion_counts": lesion_counts,
         "lesion_area_ratio": total_area_ratio,
         "confidence": confidence,
         "per_class_areas": per_class_areas,
+        "per_class_pixel_counts": per_class_pixel_counts,
         "classes": list(cfg.classes),
         "checkpoint_status": ckpt_status,
+        "checkpoint_path": resolved_ckpt,
         "status": "SUCCESS",
     }
 

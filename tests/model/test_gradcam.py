@@ -270,6 +270,30 @@ class TestGradCAM(unittest.TestCase):
         self.assertTrue(Path(saved["overlay"]).is_file())
         self.assertTrue(Path(saved["raw_npy"]).is_file())
 
+    def test_gradcam_classification_tensor_consistency(self):
+        """Verify passing classification preprocessed_tensor runs Grad-CAM on identical tensor and logits."""
+        from ai_models.classification.preprocessing import preprocess_fundus_image, preprocess_fundus_with_metadata
+
+        cls_tensor = preprocess_fundus_image(self.test_image_path, image_size=64, crop_borders=True)
+        prep = preprocess_fundus_with_metadata(self.test_image_path, image_size=64, crop_borders=True)
+        self.assertTrue(torch.equal(cls_tensor, prep["tensor"]))
+
+        with torch.no_grad():
+            expected_logits = self.model(cls_tensor)
+            expected_probs = torch.softmax(expected_logits, dim=-1)[0].cpu().numpy()
+
+        gc_res = generate_gradcam(
+            image_path=self.test_image_path,
+            model=self.model,
+            preprocessed_tensor=prep["tensor"],
+            crop_box=prep["crop_box"],
+            processed_image=prep["processed_image"],
+        )
+        self.assertTrue(gc_res["metadata"]["used_shared_tensor"])
+        self.assertEqual(gc_res["crop_box"], prep["crop_box"])
+        self.assertTrue(np.allclose(gc_res["class_probabilities"], expected_probs, atol=1e-6))
+        self.assertTrue(np.allclose(gc_res["logits"], expected_logits[0].cpu().numpy(), atol=1e-6))
+
 
 if __name__ == "__main__":
     unittest.main()

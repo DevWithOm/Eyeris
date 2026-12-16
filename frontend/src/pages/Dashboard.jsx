@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { listScreenings } from "../services/api";
+import { checkHealth, listScreenings } from "../services/api";
 import {
   EMPTY_STATE_IMAGE,
   HERO_EYE_IMAGE,
@@ -11,6 +11,7 @@ import {
 
 export default function Dashboard() {
   const [screenings, setScreenings] = useState([]);
+  const [backendHealthy, setBackendHealthy] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [previewSample, setPreviewSample] = useState(false);
@@ -20,10 +21,15 @@ export default function Dashboard() {
       try {
         setLoading(true);
         setError(null);
-        const data = await listScreenings(50, 0);
+        const [data, health] = await Promise.all([
+          listScreenings(50, 0),
+          checkHealth().catch(() => null),
+        ]);
         setScreenings(Array.isArray(data) ? data : []);
+        setBackendHealthy(Boolean(health && (health.status === "ok" || health.status === "healthy")));
       } catch (err) {
         setError(err.message);
+        setBackendHealthy(false);
       } finally {
         setLoading(false);
       }

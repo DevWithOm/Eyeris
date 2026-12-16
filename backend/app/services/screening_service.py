@@ -12,6 +12,7 @@ from backend.app.db.models import ScreeningRecord
 from backend.app.schemas.screening import (
     ScreeningDetailResponse,
     ScreeningResponse,
+    ScreeningReviewUpdate,
     ScreeningStatus,
 )
 from integration.pipeline import analyse_case
@@ -37,7 +38,10 @@ def process_screening_upload(file: UploadFile, db: Session) -> ScreeningResponse
 
     # 2. Run Integration Pipeline Orchestration
     try:
-        pipeline_output = analyse_case(str(saved_image_path), config={"case_id": case_id})
+        pipeline_output = analyse_case(
+            str(saved_image_path),
+            config={"case_id": case_id, "storage_root": settings.storage_root},
+        )
     except Exception as e:
         raise ScreeningError(f"Pipeline orchestration error: {e}") from e
 
@@ -55,7 +59,7 @@ def process_screening_upload(file: UploadFile, db: Session) -> ScreeningResponse
         case_id=case_id,
         image_path=str(saved_image_path),
         status=status,
-        is_gradable=quality.get("is_gradable", True),
+        is_gradable=quality.get("is_gradable", False),
         overall_quality_score=quality.get("overall_quality_score"),
         predicted_grade=classification.get("predicted_grade"),
         grade_name=classification.get("grade_name"),
@@ -76,14 +80,13 @@ def process_screening_upload(file: UploadFile, db: Session) -> ScreeningResponse
     return ScreeningResponse.model_validate(pipeline_output)
 
 def _build_image_url(record: ScreeningRecord) -> str | None:
-    if record.image_path:
-        return f"/storage/cases/{record.case_id}/{Path(record.image_path).name}"
-    return f"/storage/cases/{record.case_id}/fundus_input.jpg"
-
-def get_screening_by_case_id(case_id: str, db: Session) -> ScreeningDetailResponse | None:
-    record = db.query(ScreeningRecord).filter(ScreeningRecord.case_id == case_id).first()
-    if not record:
+    if not record.image_path:
         return None
+    filename = Path(record.image_path).name or "fundus_input.jpg"
+    return f"/storage/cases/{record.case_id}/{filename}"
+
+
+def _to_detail_response(record: ScreeningRecord) -> ScreeningDetailResponse:
     return ScreeningDetailResponse(
         case_id=record.case_id,
         created_at=record.created_at,
@@ -104,6 +107,14 @@ def get_screening_by_case_id(case_id: str, db: Session) -> ScreeningDetailRespon
         execution_time_ms=record.execution_time_ms,
     )
 
+
+def get_screening_by_case_id(case_id: str, db: Session) -> ScreeningDetailResponse | None:
+    record = db.query(ScreeningRecord).filter(ScreeningRecord.case_id == case_id).first()
+    if not record:
+        return None
+    return _to_detail_response(record)
+
+
 def list_all_screenings(db: Session, limit: int = 50, offset: int = 0) -> list[ScreeningDetailResponse]:
     records = (
         db.query(ScreeningRecord)
@@ -112,25 +123,27 @@ def list_all_screenings(db: Session, limit: int = 50, offset: int = 0) -> list[S
         .limit(limit)
         .all()
     )
-    return [
-        ScreeningDetailResponse(
-            case_id=r.case_id,
-            created_at=r.created_at,
-            updated_at=r.updated_at,
-            status=r.status,
-            image_url=_build_image_url(r),
-            quality_gradable=r.is_gradable,
-            overall_quality_score=r.overall_quality_score,
-            predicted_grade=r.predicted_grade,
-            grade_name=r.grade_name,
-            calibrated_confidence=r.calibrated_confidence,
-            uncertainty_score=r.uncertainty_score,
-            referable=r.referable,
-            urgency=r.urgency,
-            rationale=r.rationale,
-            action_required=r.action_required,
-            model_version=r.model_version,
-            execution_time_ms=r.execution_time_ms,
-        )
-        for r in records
-    ]
+    return [_to_detail_response(r) for r in records]
+
+
+def update_screening_review(
+    case_id: str,
+    review: ScreeningReviewUpdate,
+    db: Session,
+) -> ScreeningDetailResponse | None:
+    record = db.query(ScreeningRecord).filter(ScreeningRecord.case_id == case_id).first()
+    if not record:
+        return None
+    if review.status is not None:
+        record.status = review.status.value
+    if review.referable is not None:
+        record.referable = review.referable
+    if review.urgency is not None:
+        record.urgency = review.urgency
+    if review.rationale is not None:
+        record.rationale = review.rationale
+    if review.action_required is not None:
+        record.action_required = review.action_required
+    db.commit()
+    db.refresh(record)
+    return _to_detail_response(record)

@@ -1,0 +1,116 @@
+# EYERIS Task 3.1.3 — Isolated IDRiD Segmentation Experiment Configurations
+# All outputs must remain under outputs/research/segmentation/idrid/.
+
+default_experiment: research_unet_512
+
+experiments:
+  research_unet_512:
+    description: "Primary research U-Net with 512x512 native-resolution patches and sliding-window validation."
+    seed: 42
+    val_fraction: 0.2
+    dataset_root: "data/raw/IDRiD"
+    output_root: "outputs/research/segmentation/idrid/research_unet_512"
+    model:
+      in_channels: 3
+      num_classes: 4
+      base_channels: 32
+      bilinear: true
+      dropout: 0.05
+      classes: ["MA", "HE", "EX", "SE"]
+    patches:
+      train_mode: "lesion_aware"
+      patch_size: 512
+      overlap: 256
+      samples_per_lesion: 3
+      bg_samples: 2
+    training:
+      batch_size: 4
+      epochs: 40
+      early_stopping_patience: 10
+      learning_rate: 0.0003
+      weight_decay: 0.0001
+      use_amp: true
+      loss_type: "bce_dice"
+      alpha_primary: 1.0
+      beta_dice: 2.0
+      dice_smooth: 1.0
+      pos_weight: null
+    evaluation:
+      threshold: 0.5
+      patch_size: 512
+      overlap: 256
+      tile_batch_size: 4
+
+  reconstructed_baseline_256:
+    description: "Reconstructed baseline matching scripts/train_segmentation.py GPU hyperparameters (not an exact reload)."
+    seed: 42
+    val_fraction: 0.2
+    dataset_root: "data/raw/IDRiD"
+    output_root: "outputs/research/segmentation/idrid/reconstructed_baseline_256"
+    model:
+      in_channels: 3
+      num_classes: 4
+      base_channels: 32
+      bilinear: true
+      dropout: 0.0
+      classes: ["MA", "HE", "EX", "SE"]
+    patches:
+      train_mode: "lesion_aware"
+      patch_size: 256
+      overlap: 128
+      samples_per_lesion: 3
+      bg_samples: 2
+    training:
+      batch_size: 16
+      epochs: 25
+      early_stopping_patience: 10
+      learning_rate: 0.0003
+      weight_decay: 0.0001
+      use_amp: true
+      loss_type: "bce_dice"
+      alpha_primary: 1.0
+      beta_dice: 2.0
+      dice_smooth: 1.0
+      pos_weight: null
+    evaluation:
+      threshold: 0.5
+      patch_size: 256
+      overlap: 128
+      tile_batch_size: 8
+
+  research_unet_256_run_001:
+    description: "Independent 256x256 ResearchUNet run with batch_size=8, FP16 AMP, max 30 epochs, patience 7."
+    seed: 42
+    val_fraction: 0.2
+    dataset_root: "data/raw/IDRiD"
+    output_root: "outputs/research/segmentation/idrid/research_unet_256_run_001"
+    model:
+      in_channels: 3
+      num_classes: 4
+      base_channels: 32
+      bilinear: true
+      dropout: 0.05
+      classes: ["MA", "HE", "EX", "SE"]
+    patches:
+      train_mode: "lesion_aware"
+      patch_size: 256
+      overlap: 128
+      samples_per_lesion: 3
+      bg_samples: 2
+    training:
+      batch_size: 8
+      epochs: 30
+      early_stopping_patience: 7
+      learning_rate: 0.0003
+      weight_decay: 0.0001
+      use_amp: true
+      loss_type: "bce_dice"
+      alpha_primary: 1.0
+      beta_dice: 2.0
+      dice_smooth: 1.0
+      pos_weight: null
+    evaluation:
+      threshold: 0.5
+      patch_size: 256
+      overlap: 128
+      tile_batch_size: 8

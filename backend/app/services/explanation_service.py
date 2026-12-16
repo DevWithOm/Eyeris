@@ -16,11 +16,18 @@ def get_explanation_for_case(case_id: str, db: Session) -> ExplanationDetailResp
     if not record:
         return None
 
-    target_class = record.predicted_grade if record.predicted_grade is not None else 0
-    grade_name = record.grade_name or f"Grade {target_class}"
-    confidence = record.calibrated_confidence if record.calibrated_confidence is not None else 0.85
-    uncertainty = record.uncertainty_score if record.uncertainty_score is not None else 0.12
-    is_uncertain = uncertainty > 0.35
+    target_class = record.predicted_grade
+    grade_name = record.grade_name
+    confidence = record.calibrated_confidence
+    uncertainty = record.uncertainty_score
+    is_uncertain = (uncertainty > 0.35) if uncertainty is not None else None
+    is_calibrated = confidence is not None
+    calibration_method = "temperature_scaling" if is_calibrated else "uncalibrated"
+
+    case_dir = Path(settings.storage_root) / "cases" / record.case_id
+    heatmap_file = case_dir / "gradcam_heatmap.png"
+    overlay_file = case_dir / "gradcam_overlay.jpg"
+    seg_mask_file = case_dir / "lesion_mask.png"
 
     heatmap_url = _pick_case_asset(record.case_id, ["gradcam_heatmap.png", "gradcam.png"])
     overlay_url = _pick_case_asset(record.case_id, ["gradcam_overlay.jpg", "gradcam_overlay.png"])
@@ -35,5 +42,7 @@ def get_explanation_for_case(case_id: str, db: Session) -> ExplanationDetailResp
         calibrated_confidence=confidence,
         uncertainty_score=uncertainty,
         is_uncertain=is_uncertain,
+        is_calibrated=is_calibrated,
+        calibration_method=calibration_method,
         segmentation_mask_url=mask_url,
     )

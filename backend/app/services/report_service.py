@@ -1,10 +1,10 @@
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from backend.app.db.models import ScreeningRecord
+from backend.app.schemas.explanation import GradCAMResult
 from backend.app.schemas.prediction import (
     GradePredictionResult,
     QualityAssessmentResult,
-    QualityMetrics,
 )
 from backend.app.schemas.screening import (
     ClinicalDecision,
@@ -14,21 +14,17 @@ from backend.app.schemas.screening import (
 )
 from integration.report_generator import generate_screening_report
 
+
 def get_report_for_case(case_id: str, db: Session) -> ScreeningReportResponse | None:
     record = db.query(ScreeningRecord).filter(ScreeningRecord.case_id == case_id).first()
     if not record:
         return None
 
-    # Construct synthetic payload from stored DB record
+    # Reconstruct strictly from persisted database values; never fabricate missing metrics.
     quality_result = QualityAssessmentResult(
-        is_gradable=record.is_gradable if record.is_gradable is not None else True,
-        overall_quality_score=record.overall_quality_score or 0.9,
-        metrics=QualityMetrics(
-            sharpness_score=0.88,
-            illumination_score=0.92,
-            contrast_score=0.90,
-            field_definition_score=0.95,
-        ),
+        is_gradable=record.is_gradable,
+        overall_quality_score=record.overall_quality_score,
+        metrics=None,
         rejection_reasons=[],
     )
 
@@ -36,27 +32,43 @@ def get_report_for_case(case_id: str, db: Session) -> ScreeningReportResponse | 
     if record.predicted_grade is not None:
         classification_result = GradePredictionResult(
             predicted_grade=record.predicted_grade,
-            grade_name=record.grade_name or f"Grade {record.predicted_grade}",
-            raw_probabilities={str(record.predicted_grade): 0.75},
-            referable_dr=bool(record.referable),
-            model_version=record.model_version or "v1.0",
+            grade_name=record.grade_name,
+            raw_probabilities=None,
+            referable_dr=record.referable,
+            model_version=record.model_version,
+        )
+
+    explainability_result = None
+    if record.predicted_grade is not None and (
+        record.calibrated_confidence is not None or record.uncertainty_score is not None
+    ):
+        is_cal = record.calibrated_confidence is not None
+        explainability_result = GradCAMResult(
+            target_class=record.predicted_grade,
+            calibrated_confidence=record.calibrated_confidence,
+            uncertainty_score=record.uncertainty_score,
+            is_uncertain=(record.uncertainty_score > 0.35) if record.uncertainty_score is not None else None,
+            is_calibrated=is_cal,
+            calibration_method="temperature_scaling" if is_cal else "uncalibrated",
         )
 
     clinical_decision = ClinicalDecision(
-        referral_recommended=bool(record.referable),
-        urgency=record.urgency or "routine",
-        rationale=record.rationale or "N/A",
-        action_required=record.action_required or "N/A",
+        referral_recommended=record.referable,
+        urgency=record.urgency,
+        rationale=record.rationale,
+        action_required=record.action_required,
     )
 
     screening_resp = ScreeningResponse(
         case_id=record.case_id,
         timestamp=record.created_at or datetime.now(timezone.utc),
-        status=ScreeningStatus(record.status) if record.status in [s.value for s in ScreeningStatus] else ScreeningStatus.COMPLETED,
+        status=ScreeningStatus(record.status)
+        if record.status in [s.value for s in ScreeningStatus]
+        else ScreeningStatus.COMPLETED,
         quality=quality_result,
         classification=classification_result,
         segmentation=None,
-        explainability=None,
+        explainability=explainability_result,
         clinical_decision=clinical_decision,
     )
 

@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from backend.app.api.routes.health import router as health_router
 from backend.app.api.routes.screenings import router as screenings_router
+from backend.app.api.routes.evidence_graph import router as evidence_router
 from backend.app.core.config import settings
 from backend.app.db.session import init_db
 
@@ -29,13 +30,18 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS", "HEAD"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS", "HEAD"],
     allow_headers=["*"],
 )
+
+# Mount storage directory so uploaded images, Grad-CAM, and masks are served cleanly
+Path(settings.storage_root).mkdir(parents=True, exist_ok=True)
+app.mount("/storage", StaticFiles(directory=settings.storage_root), name="storage")
 
 # API v1 Router Registration
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(screenings_router, prefix="/api/v1")
+app.include_router(evidence_router, prefix="/api/v1")
 
 # Backward compatibility / legacy endpoints
 app.include_router(health_router, prefix="/api")

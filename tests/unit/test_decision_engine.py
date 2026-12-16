@@ -52,3 +52,23 @@ def test_decision_engine_no_dr():
     )
     assert decision["referral_recommended"] is False
     assert decision["urgency"] == "annual_screening"
+
+
+def test_decision_engine_handles_uncalibrated_none_confidence():
+    quality = {"is_gradable": True, "overall_quality_score": 0.95}
+    classification = {"predicted_grade": 2, "grade_name": "Moderate", "raw_confidence": 0.74}
+    explainability = {
+        "calibrated_confidence": None,
+        "raw_confidence": 0.74,
+        "uncertainty_score": 0.20,
+        "is_uncertain": False,
+        "calibration_method": "uncalibrated",
+    }
+    decision = evaluate_screening_decision(
+        quality=quality,
+        classification=classification,
+        explainability=explainability,
+    )
+    assert decision["referral_recommended"] is True
+    assert decision["urgency"] == "routine_referral"
+    assert "uncalibrated raw confidence 74.0%" in decision["rationale"]

@@ -1,0 +1,37 @@
+{
+  "generated_at_utc": "2026-12-14T22:14:26.353669+00:00",
+  "datasets": {
+    "deepdrid": {
+      "status": "VERIFIED_INGESTED_REGULAR_FUNDUS_ONLY",
+      "source_url": "https://github.com/deepdrdoc/DeepDRiD",
+      "pinned_commit_sha": "56d8af71319803150d0e7b90533e0918c7bf85ee",
+      "retrieval_date_utc": "2026-12-14",
+      "license": "CC-BY-SA-4.0 (Creative Commons Attribution-ShareAlike 4.0 International)",
+      "licensing_obligation": "ShareAlike (SA): any derivative dataset or trained model weights distributed using DeepDRiD must comply with CC-BY-SA-4.0 attribution and ShareAlike terms. Read-only baseline benchmarking only in Task 2.2.",
+      "scope_ingested": "regular_fundus_images (train=1,200; validation=400; Online-Challenge1&2-Evaluation=400; ultra-widefield_images excluded \u2014 lacks quality labels)",
+      "manifest_file": "data/manifests/iqa/deepdrid_manifest.csv",
+      "source_cohort_counts": {
+        "Nicheng": 1508,
+        "Shanghai": 36,
+        "Nation": 56,
+        "unspecified": 400
+      }
+    },
+    "mshf": {
+      "status": "STOPPED_IMAGE_PROCESSING_UNRESOLVED_GOVERNANCE_AND_ANNOTATIONS",
+      "source_url": "https://figshare.com/articles/figure/MSHF_A_Multi-Source_Heterogeneous_Fundus_MSHF_Dataset_for_Image_Quality_Assessment/21507564",
+      "doi": "10.6084/m9.figshare.21507564.v2",
+      "paper_doi": "10.1038/s41597-023-02188-x",
+      "retrieval_date_utc": "2026-12-14",
+      "archive_md5_verified": "58203e6c2e064dafc800f5b83887487b",
+      "figshare_api_license_field": null,
+      "paper_license": "CC BY 4.0 (article open-access metadata PMC10192420 / Crossref)",
+      "images_extracted_or_processed": false,
+      "halt_reason": "Stopped per Task 2.2 governance policy: missing internal LICENSE/README, missing patient IDs across 904 source patients, corrupted DR-ZJU sheet, and unreconciled consensus-vs-individual label discrepancies."
+    },
+    "eyeq": {
+      "status": "DEFERRED_STAGE_2",
+      "note": "Not downloaded per Decision 1."
+    }
+  }
+}

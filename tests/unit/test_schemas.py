@@ -60,3 +60,25 @@ def test_screening_response_schema():
     assert resp.case_id == "EYE-TEST01"
     assert resp.classification.predicted_grade == 2
     assert resp.clinical_decision.referral_recommended is True
+
+
+def test_segmentation_schema_sync_and_unavailable():
+    seg_from_plural = LesionSegmentationResult(lesions_detected=True)
+    assert seg_from_plural.lesion_detected is True
+
+    seg_from_singular = LesionSegmentationResult(lesion_detected=False)
+    assert seg_from_singular.lesions_detected is False
+
+    with pytest.raises(Exception):
+        LesionSegmentationResult(lesions_detected=True, lesion_detected=False)
+
+    seg_unavail = LesionSegmentationResult(status="UNAVAILABLE", checkpoint_status="missing")
+    assert seg_unavail.lesions_detected is None
+    assert seg_unavail.lesion_detected is None
+
+
+def test_gradcam_schema_uncalibrated_defaults():
+    gc = GradCAMResult(target_class=1, raw_confidence=0.72)
+    assert gc.calibrated_confidence is None
+    assert gc.is_calibrated is False
+    assert gc.calibration_method == "uncalibrated"
