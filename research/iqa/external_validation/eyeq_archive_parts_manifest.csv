@@ -1,0 +1,8 @@
+part_number,filename,size_bytes,size_gib,sha256,outer_format,sevenzip_test_status,inner_filename,inner_uncompressed_bytes,inner_uncompressed_gib,inner_crc32
+1,test.zip.001.zip,8391158403,7.8149,fe5179f862a066ac6c2f12951f3b267a75c27d649682f0868d33fea46a890e98,Zip64 (single-member deflated wrapper),Everything is Ok,test.zip.001,8388608000,7.8125,0x8967761a
+2,test.zip.002.zip,8391159180,7.8149,3399b0ca93612249530f15c4c8df8f0bb08a1c0882360dd09fc03042bfe94c56,Zip64 (single-member deflated wrapper),Everything is Ok,test.zip.002,8388608000,7.8125,0x777f1671
+3,test.zip.003.zip,8391159660,7.8149,0a36dbd5536ddd86f4201b0477a2bea1eb6a8ded5e5da924957e94fe45467340,Zip64 (single-member deflated wrapper),Everything is Ok,test.zip.003,8388608000,7.8125,0xf5a7e0b6
+4,test.zip.004.zip,8391159945,7.8149,3986a85a46a2d45d1547035162092dae1364341f3134d9953482294fee448c4d,Zip64 (single-member deflated wrapper),Everything is Ok,test.zip.004,8388608000,7.8125,0xa6dbeccf
+5,test.zip.005.zip,8391159792,7.8149,63de8bda3413785c9e13f3a2e464ce7d003d712f7a1e6ec87cab4982057d01b8,Zip64 (single-member deflated wrapper),Everything is Ok,test.zip.005,8388608000,7.8125,0x3cf3236d
+6,test.zip.006.zip,8391159176,7.8149,15c2689713883c520b27d1bfb2d599b4f5fbb3b10f5faa1111030cc16d135608,Zip64 (single-member deflated wrapper),Everything is Ok,test.zip.006,8388608000,7.8125,0x54c8a118
+7,test.zip.007.zip,2955860512,2.7529,f6afb4b74c8f15904e11a411e60514f6f3f858471fd076fc6943d47ef546f07c,Zip64 (single-member deflated wrapper),Everything is Ok,test.zip.007,2957950430,2.7548,0x2cf2e213

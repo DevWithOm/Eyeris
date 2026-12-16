@@ -1,0 +1,4 @@
+split,image_rows,unique_patients,single_eye_patients,two_eye_patients,patients_gt2_images,left_images,right_images,repeated_patient_eye_side_rows,patient_id_min,patient_id_max,cross_split_image_overlap,cross_split_patient_overlap,longitudinal_visit_verification_status
+train,12543,8614,4685,3929,0,6147,6396,0,13,44349,0,0,Unverified beyond per-exam numeric ID prefix (no repeated patient+eye_side pairs in CSVs; separate EyePACS visit IDs cannot be ruled out without external EHR linkage)
+test,16249,12048,7847,4201,0,8105,8144,0,1,44346,0,0,Unverified beyond per-exam numeric ID prefix (no repeated patient+eye_side pairs in CSVs; separate EyePACS visit IDs cannot be ruled out without external EHR linkage)
+combined,28792,20662,12532,8130,0,14252,14540,0,1,44349,0,0,Unverified beyond per-exam numeric ID prefix (no repeated patient+eye_side pairs in CSVs; separate EyePACS visit IDs cannot be ruled out without external EHR linkage)
