@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getExplanation, getScreening } from "../services/api";
+import { getExplanation, getScreening, resolveAssetUrl, updateScreeningReview } from "../services/api";
 
 export default function ScreeningDetails() {
   const { caseId } = useParams();
@@ -8,6 +8,10 @@ export default function ScreeningDetails() {
   const [explanation, setExplanation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reviewStatus, setReviewStatus] = useState("");
+  const [reviewUrgency, setReviewUrgency] = useState("");
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewMessage, setReviewMessage] = useState(null);
 
   useEffect(() => {
     async function fetchCaseData() {
@@ -16,10 +20,12 @@ export default function ScreeningDetails() {
         setError(null);
         const [scData, explData] = await Promise.all([
           getScreening(caseId),
-          getExplanation(caseId).catch(() => null), // Gracefully handle if explanation endpoint fails
+          getExplanation(caseId).catch(() => null),
         ]);
         setScreening(scData);
         setExplanation(explData);
+        setReviewStatus(scData?.status || "completed");
+        setReviewUrgency(scData?.urgency || "routine_monitoring");
       } catch (err) {
         setError(err.message || `Failed to retrieve case details for ${caseId}`);
       } finally {
@@ -28,6 +34,24 @@ export default function ScreeningDetails() {
     }
     fetchCaseData();
   }, [caseId]);
+
+  async function handleReviewSave(e) {
+    e.preventDefault();
+    setReviewSaving(true);
+    setReviewMessage(null);
+    try {
+      const updated = await updateScreeningReview(caseId, {
+        status: reviewStatus,
+        urgency: reviewUrgency,
+      });
+      setScreening(updated);
+      setReviewMessage("Clinician review status updated.");
+    } catch (err) {
+      setReviewMessage(err.message || "Failed to update review status.");
+    } finally {
+      setReviewSaving(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -52,8 +76,14 @@ export default function ScreeningDetails() {
     );
   }
 
-  const isGradable = screening.quality_gradable ?? (screening.overall_quality_score >= 0.6);
+  const isQualityUnavailable = screening.overall_quality_score == null && !screening.quality_gradable;
+  const isGradable = Boolean(screening.quality_gradable ?? (screening.overall_quality_score != null && screening.overall_quality_score >= 0.6));
   const isReferral = Boolean(screening.referable);
+  const needsManualOrRecapture = screening.urgency === "manual_review" || screening.urgency === "recapture_required";
+  const imageUrl = resolveAssetUrl(screening.image_url);
+  const overlayUrl = resolveAssetUrl(explanation?.overlay_image_url);
+  const heatmapUrl = resolveAssetUrl(explanation?.gradcam_heatmap_url);
+  const segMaskUrl = resolveAssetUrl(explanation?.segmentation_mask_url);
 
   return (
     <div className="page-container screening-details-page">
@@ -82,11 +112,15 @@ export default function ScreeningDetails() {
       </div>
 
       {/* Primary Triage Alert Banner */}
-      <div className={`triage-banner ${isReferral ? "triage-referral" : "triage-routine"}`}>
-        <div className="triage-icon">{isReferral ? "⚠️" : "✅"}</div>
+      <div className={`triage-banner ${isReferral || needsManualOrRecapture ? "triage-referral" : "triage-routine"}`}>
+        <div className="triage-icon">{isReferral || needsManualOrRecapture ? "⚠️" : "✅"}</div>
         <div className="triage-text">
           <h3>
-            {isReferral ? "CLINICAL REFERRAL RECOMMENDED" : "ROUTINE ANNUAL MONITORING RECOMMENDED"}
+            {isReferral
+              ? "CLINICAL REFERRAL RECOMMENDED"
+              : needsManualOrRecapture
+              ? "CLINICIAN REVIEW / RECAPTURE REQUIRED"
+              : "ROUTINE ANNUAL MONITORING RECOMMENDED"}
           </h3>
           <p>
             <strong>Urgency Tier:</strong> {screening.urgency ? screening.urgency.replace("_", " ").toUpperCase() : "ROUTINE"}
@@ -101,8 +135,8 @@ export default function ScreeningDetails() {
         <div className="card detail-card">
           <div className="card-header">
             <h3>Image Quality Assessment</h3>
-            <span className={`badge ${isGradable ? "badge-success" : "badge-danger"}`}>
-              {isGradable ? "GRADABLE" : "UNGRADABLE"}
+            <span className={`badge ${isQualityUnavailable ? "badge-warning" : isGradable ? "badge-success" : "badge-danger"}`}>
+              {isQualityUnavailable ? "UNAVAILABLE" : isGradable ? "GRADABLE" : "UNGRADABLE"}
             </span>
           </div>
           <div className="card-body">
@@ -184,21 +218,103 @@ export default function ScreeningDetails() {
               </div>
             )}
 
-            {explanation && explanation.gradcam_heatmap_url && (
+            <div className="metric-row">
+              <span className="metric-label">Calibration Status:</span>
+              <span className="metric-value">
+                {explanation?.is_calibrated ? "Calibrated (Temperature Scaling)" : "Uncalibrated"}
+              </span>
+            </div>
+
+            {overlayUrl || heatmapUrl ? (
               <div className="mt-2">
                 <span className="badge badge-info">Grad-CAM Heatmap Generated</span>
+              </div>
+            ) : (
+              <div className="unavailable-notice mt-2">
+                <p>Grad-CAM explainability heatmap unavailable for this case.</p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Action Required Card */}
+        {/* Visual Evidence Card (Original, Grad-CAM, Segmentation) */}
         <div className="card detail-card">
           <div className="card-header">
-            <h3>Clinical Next Steps</h3>
+            <h3>Visual Evidence &amp; Segmentation</h3>
+          </div>
+          <div className="card-body">
+            {imageUrl ? (
+              <div className="mb-2">
+                <p><strong>Original Fundus Image</strong></p>
+                <img src={imageUrl} alt="Original retinal fundus" style={{ maxWidth: "100%", borderRadius: "6px" }} />
+              </div>
+            ) : (
+              <p className="subtext">Original fundus image URL unavailable.</p>
+            )}
+            {overlayUrl && (
+              <div className="mb-2">
+                <p><strong>Grad-CAM Attention Overlay (Attribution Only — Not Lesion Segmentation)</strong></p>
+                <img src={overlayUrl} alt="Grad-CAM attention overlay" style={{ maxWidth: "100%", borderRadius: "6px" }} />
+              </div>
+            )}
+            {segMaskUrl ? (
+              <div className="mb-2">
+                <p><strong>Lesion Segmentation Mask</strong></p>
+                <img src={segMaskUrl} alt="Lesion segmentation mask" style={{ maxWidth: "100%", borderRadius: "6px" }} />
+              </div>
+            ) : (
+              <div className="unavailable-notice mt-2">
+                <p><strong>Lesion Segmentation: UNAVAILABLE</strong></p>
+                <p className="subtext">No compatible production segmentation checkpoint is active; missing masks do not imply zero lesions.</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Action & Clinician Review Card */}
+        <div className="card detail-card">
+          <div className="card-header">
+            <h3>Clinical Next Steps &amp; Review</h3>
           </div>
           <div className="card-body">
             <p className="action-text">{screening.action_required || "Standard protocol follow-up."}</p>
+            <form onSubmit={handleReviewSave} className="mt-3">
+              <div className="form-group">
+                <label htmlFor="review-status">Review Workflow Status:</label>
+                <select
+                  id="review-status"
+                  className="form-control"
+                  value={reviewStatus}
+                  onChange={(e) => setReviewStatus(e.target.value)}
+                  disabled={reviewSaving}
+                >
+                  <option value="completed">completed</option>
+                  <option value="pending_review">pending_review</option>
+                  <option value="rejected_quality">rejected_quality</option>
+                </select>
+              </div>
+              <div className="form-group mt-2">
+                <label htmlFor="review-urgency">Clinician Urgency Override:</label>
+                <select
+                  id="review-urgency"
+                  className="form-control"
+                  value={reviewUrgency}
+                  onChange={(e) => setReviewUrgency(e.target.value)}
+                  disabled={reviewSaving}
+                >
+                  <option value="routine_monitoring">routine_monitoring</option>
+                  <option value="routine_referral">routine_referral</option>
+                  <option value="prompt_referral">prompt_referral</option>
+                  <option value="urgent_referral">urgent_referral</option>
+                  <option value="manual_review">manual_review</option>
+                  <option value="recapture_required">recapture_required</option>
+                </select>
+              </div>
+              <button type="submit" className="btn btn-outline btn-block mt-2" disabled={reviewSaving}>
+                {reviewSaving ? "Saving Review..." : "Save Clinician Review"}
+              </button>
+              {reviewMessage && <p className="subtext mt-1">{reviewMessage}</p>}
+            </form>
             <div className="mt-3">
               <Link to={`/reports/${screening.case_id}`} className="btn btn-secondary btn-block">
                 Generate Official Handoff Report

@@ -1,6 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { getReport } from "../services/api";
+import { useParams } from "react-router-dom";
+
+function handleDownloadMarkdown(report) {
+  if (!report) return;
+  const blob = new Blob([report.summary_markdown || ""], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${report.case_id || "eyeris-report"}.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function Reports() {
   const { caseId } = useParams();
@@ -63,6 +75,9 @@ export default function Reports() {
         </div>
 
         <div className="report-actions">
+          <button onClick={() => handleDownloadMarkdown(report)} className="btn btn-secondary">
+            ⬇ Download Markdown
+          </button>
           <button onClick={() => window.print()} className="btn btn-primary">
             🖨 Print / Export PDF
           </button>
@@ -92,7 +107,11 @@ export default function Reports() {
             <div className="report-field">
               <span className="field-label">Referral Recommendation:</span>
               <span className={`field-value font-bold ${decision.referral_recommended ? "text-danger" : "text-success"}`}>
-                {decision.referral_recommended ? "REFERRAL TO OPHTHALMOLOGIST RECOMMENDED" : "ROUTINE ANNUAL RESCREENING"}
+                {decision.referral_recommended
+                  ? "REFERRAL TO OPHTHALMOLOGIST RECOMMENDED"
+                  : decision.urgency === "manual_review" || decision.urgency === "recapture_required"
+                  ? "MANUAL REVIEW / RECAPTURE REQUIRED"
+                  : "ROUTINE ANNUAL RESCREENING"}
               </span>
             </div>
             <div className="report-field">
@@ -110,7 +129,12 @@ export default function Reports() {
             <div className="report-field">
               <span className="field-label">Overall Quality Assessment:</span>
               <span className="field-value">
-                {quality.is_gradable ? "GRADABLE" : "UNGRADABLE"} ({quality.overall_quality_score != null ? `${(quality.overall_quality_score * 100).toFixed(0)}%` : "N/A"})
+                {quality.overall_quality_score == null && !quality.is_gradable
+                  ? "UNAVAILABLE"
+                  : quality.is_gradable
+                  ? "GRADABLE"
+                  : "UNGRADABLE"}{" "}
+                ({quality.overall_quality_score != null ? `${(quality.overall_quality_score * 100).toFixed(0)}%` : "N/A"})
               </span>
             </div>
           </div>

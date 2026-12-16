@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 from typing import Any
 import numpy as np
-from PIL import Image
 
 from integration.decision_engine import evaluate_screening_decision
 from integration.error_handler import ErrorCode, ScreeningException
@@ -44,8 +43,9 @@ def _run_quality_stage(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """
     Runs computer vision image quality assessment.
-    Uses PIL to verify basic file readability and resolution if advanced CV is unavailable.
+    Fails closed with UNAVAILABLE (IQA_ENGINE_UNAVAILABLE) if the IQA engine is missing or fails.
     """
+    err_msg: str | None = None
     try:
         from computer_vision.image_quality import assess_quality
 
@@ -87,45 +87,35 @@ def _run_quality_stage(
                 "quality_status": quality_payload["status"],
             }
             return quality_payload, provenance
-    except (ImportError, NotImplementedError, AttributeError):
-        pass
-
-    # Fallback heuristic inspection of dimensions and channel readability if CV package unavailable
-    try:
-        with Image.open(image_path) as img:
-            w, h = img.size
-            is_gradable_bool = w >= 256 and h >= 256
-            score = 0.90 if is_gradable_bool else 0.40
-            reasons = [] if is_gradable_bool else [f"Image resolution {w}x{h} below 256x256 minimum required"]
-            quality_payload = {
-                "is_gradable": is_gradable_bool,
-                "overall_quality_score": score,
-                "quality_score": score,
-                "status": "GRADABLE" if is_gradable_bool else "UNGRADABLE",
-                "blur_score": score,
-                "illumination_score": score,
-                "field_of_view_status": "ADEQUATE" if is_gradable_bool else "INSUFFICIENT",
-                "reason_codes": reasons,
-                "metrics": {
-                    "sharpness_score": score,
-                    "illumination_score": score,
-                    "contrast_score": score,
-                    "field_definition_score": 0.95 if is_gradable_bool else 0.50,
-                },
-                "rejection_reasons": reasons,
-            }
-            provenance = {
-                "available": True,
-                "status": "FALLBACK_PIL",
-                "engine": "pil_dimension_check",
-                "quality_status": quality_payload["status"],
-            }
-            return quality_payload, provenance
+        err_msg = "IQA engine returned non-dict payload"
+    except (ImportError, NotImplementedError, AttributeError) as e:
+        err_msg = f"IQA engine unavailable: {e}"
     except Exception as e:
-        raise ScreeningException(
-            code=ErrorCode.QUALITY_CHECK_FAILED,
-            message=f"Could not open or inspect image quality: {e}",
-        )
+        err_msg = f"IQA engine execution failed: {e}"
+
+    quality_payload = {
+        "is_gradable": False,
+        "overall_quality_score": None,
+        "quality_score": None,
+        "status": "UNAVAILABLE",
+        "blur_score": None,
+        "illumination_score": None,
+        "field_of_view_status": "UNAVAILABLE",
+        "reason_codes": ["IQA_ENGINE_UNAVAILABLE"],
+        "rejection_reasons": ["IQA_ENGINE_UNAVAILABLE"],
+        "recapture_suggestion": None,
+        "metrics": None,
+        "details": {"error": err_msg},
+    }
+    provenance = {
+        "available": False,
+        "status": "UNAVAILABLE",
+        "engine": None,
+        "quality_status": "UNAVAILABLE",
+        "reason_codes": ["IQA_ENGINE_UNAVAILABLE"],
+        "error": err_msg,
+    }
+    return quality_payload, provenance
 
 
 def _run_classification_stage(
@@ -508,7 +498,7 @@ def _run_explainability_stage(
             )
 
         case_id = cfg.get("case_id", "case")
-        storage_dir = Path("storage/cases") / case_id
+        storage_dir = Path(cfg.get("storage_root", "storage")) / "cases" / case_id
         storage_dir.mkdir(parents=True, exist_ok=True)
         heatmap_path = storage_dir / "gradcam_heatmap.png"
         overlay_path = storage_dir / "gradcam_overlay.jpg"
@@ -625,13 +615,16 @@ def orchestrate_screening(
 
     # 1. Quality Assessment Stage
     quality, quality_prov = _run_quality_stage(image_path, cfg)
-    if not quality.get("is_gradable", True) or quality.get("overall_quality_score", 1.0) < 0.6:
+    q_status = quality.get("status")
+    q_score = quality.get("overall_quality_score")
+    if q_status == "UNAVAILABLE" or not quality.get("is_gradable", False) or (q_score is None or q_score < 0.6):
+        skip_reason = "iqa_engine_unavailable" if q_status == "UNAVAILABLE" else "quality_rejected"
         decision = evaluate_screening_decision(quality=quality, classification=None)
         provenance = {
             "quality": quality_prov,
-            "classification": {"available": False, "status": "SKIPPED", "reason": "quality_rejected"},
-            "segmentation": {"available": False, "status": "SKIPPED", "reason": "quality_rejected"},
-            "explainability": {"available": False, "status": "SKIPPED", "reason": "quality_rejected"},
+            "classification": {"available": False, "status": "SKIPPED", "reason": skip_reason},
+            "segmentation": {"available": False, "status": "SKIPPED", "reason": skip_reason},
+            "explainability": {"available": False, "status": "SKIPPED", "reason": skip_reason},
         }
         return format_pipeline_output(
             case_id=case_id,

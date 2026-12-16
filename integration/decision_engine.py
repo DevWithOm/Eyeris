@@ -27,7 +27,19 @@ def evaluate_screening_decision(
     3. If grade is referable (>= 2), recommend clinical referral with urgency tiering.
     """
     # 1. Quality Gate
-    if not quality.get("is_gradable", True) or quality.get("overall_quality_score", 1.0) < 0.6:
+    if quality.get("status") == "UNAVAILABLE":
+        reasons = quality.get("rejection_reasons") or quality.get("reason_codes") or ["IQA_ENGINE_UNAVAILABLE"]
+        reasons_str = "; ".join(reasons)
+        return {
+            "referral_recommended": False,
+            "review_required": True,
+            "urgency": "manual_review",
+            "rationale": f"Image quality assessment engine is unavailable ({reasons_str}). Automated DR grading cannot proceed safely.",
+            "action_required": "Verify IQA engine availability or perform manual ophthalmic review before screening.",
+        }
+
+    q_score = quality.get("overall_quality_score")
+    if not quality.get("is_gradable", True) or (q_score is not None and q_score < 0.6):
         reasons = quality.get("rejection_reasons") or quality.get("reason_codes") or ["Poor image illumination or severe blur"]
         reasons_str = "; ".join(reasons)
         return {

@@ -62,3 +62,11 @@ class ScreeningReportResponse(BaseModel):
     patient_identifier: str | None = None
     summary_markdown: str
     screening_result: ScreeningResponse
+
+
+class ScreeningReviewUpdate(BaseModel):
+    status: ScreeningStatus | None = None
+    referable: bool | None = None
+    urgency: str | None = Field(default=None, max_length=32)
+    rationale: str | None = None
+    action_required: str | None = None

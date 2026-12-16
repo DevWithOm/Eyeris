@@ -1,5 +1,7 @@
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 
 from backend.app.api.routes.health import router as health_router
@@ -27,9 +29,13 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS", "HEAD"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS", "HEAD"],
     allow_headers=["*"],
 )
+
+# Mount storage directory so uploaded images, Grad-CAM, and masks are served cleanly
+Path(settings.storage_root).mkdir(parents=True, exist_ok=True)
+app.mount("/storage", StaticFiles(directory=settings.storage_root), name="storage")
 
 # API v1 Router Registration
 app.include_router(health_router, prefix="/api/v1")

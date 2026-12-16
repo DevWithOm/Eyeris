@@ -1,4 +1,11 @@
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
+export const API_ORIGIN = BASE.replace(/\/api\/v1\/?$/, "");
+
+export function resolveAssetUrl(path) {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`;
+}
 
 export class ApiError extends Error {
   constructor(message, status, data = null) {
@@ -68,4 +75,12 @@ export async function getReport(caseId) {
 
 export async function getExplanation(caseId) {
   return apiRequest(`/screenings/${encodeURIComponent(caseId)}/explanation`);
+}
+
+export async function updateScreeningReview(caseId, payload) {
+  return apiRequest(`/screenings/${encodeURIComponent(caseId)}/review`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
 }

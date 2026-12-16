@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { listScreenings } from "../services/api";
+import { checkHealth, listScreenings } from "../services/api";
 
 export default function Dashboard() {
   const [screenings, setScreenings] = useState([]);
+  const [backendHealthy, setBackendHealthy] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -11,10 +12,15 @@ export default function Dashboard() {
     async function loadData() {
       try {
         setLoading(true);
-        const data = await listScreenings(5, 0);
+        const [data, health] = await Promise.all([
+          listScreenings(50, 0),
+          checkHealth().catch(() => null),
+        ]);
         setScreenings(data || []);
+        setBackendHealthy(Boolean(health && (health.status === "ok" || health.status === "healthy")));
       } catch (err) {
         setError(err.message);
+        setBackendHealthy(false);
       } finally {
         setLoading(false);
       }
@@ -25,6 +31,7 @@ export default function Dashboard() {
   const totalCount = screenings.length;
   const referableCount = screenings.filter((s) => s.referable).length;
   const ungradableCount = screenings.filter((s) => s.status === "rejected_quality").length;
+  const recentScreenings = screenings.slice(0, 5);
 
   return (
     <div className="page-container dashboard-page">
@@ -57,8 +64,10 @@ export default function Dashboard() {
         </div>
         <div className="stat-card">
           <div className="stat-label">AI Pipeline State</div>
-          <div className="stat-value text-accent">Active (v1.0)</div>
-          <div className="stat-hint">FastAPI orchestrator ready</div>
+          <div className="stat-value text-accent">
+            {backendHealthy === null ? "Checking..." : backendHealthy ? "Active" : "Unavailable"}
+          </div>
+          <div className="stat-hint">FastAPI orchestrator status</div>
         </div>
       </section>
 
@@ -119,7 +128,7 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
-                {screenings.map((sc) => (
+                {recentScreenings.map((sc) => (
                   <tr key={sc.case_id}>
                     <td>
                       <code className="case-id">{sc.case_id}</code>
