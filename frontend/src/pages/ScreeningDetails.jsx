@@ -91,6 +91,19 @@ export default function ScreeningDetails() {
 
   const isQualityUnavailable = screening.overall_quality_score == null && !screening.quality_gradable;
   const isGradable = Boolean(screening.quality_gradable ?? (screening.overall_quality_score != null && screening.overall_quality_score >= 0.6));
+  const isReviewRequired = !isQualityUnavailable && !isGradable && screening.overall_quality_score >= 0.35;
+  const qualityBadgeLabel = isQualityUnavailable
+    ? "UNAVAILABLE"
+    : isGradable
+    ? "GRADABLE"
+    : isReviewRequired
+    ? "REVIEW_REQUIRED"
+    : "UNGRADABLE";
+  const qualityBadgeClass = isQualityUnavailable || isReviewRequired
+    ? "badge-warning"
+    : isGradable
+    ? "badge-success"
+    : "badge-danger";
   const isReferral = Boolean(screening.referable);
   const needsManualOrRecapture = screening.urgency === "manual_review" || screening.urgency === "recapture_required";
   const imageUrl = resolveAssetUrl(screening.image_url);
@@ -193,8 +206,8 @@ export default function ScreeningDetails() {
         <div className="card detail-card">
           <div className="card-header">
             <h3>Image Quality Assessment</h3>
-            <span className={`badge ${isQualityUnavailable ? "badge-warning" : isGradable ? "badge-success" : "badge-danger"}`}>
-              {isQualityUnavailable ? "UNAVAILABLE" : isGradable ? "GRADABLE" : "UNGRADABLE"}
+            <span className={`badge ${qualityBadgeClass}`}>
+              {qualityBadgeLabel}
             </span>
           </div>
           <div className="card-body">
@@ -206,9 +219,12 @@ export default function ScreeningDetails() {
                   : "N/A"}
               </span>
             </div>
-            {!isGradable && (
+            {!isGradable && !isQualityUnavailable && (
               <div className="quality-alert-box mt-2">
-                <strong>Attention:</strong> Image quality was flagged as ungradable. Standard imaging protocol advises immediate recapture.
+                <strong>Attention:</strong>{" "}
+                {isReviewRequired
+                  ? "Image quality requires clinical review or verification before relying on automated grading."
+                  : "Image quality was flagged as ungradable. Standard imaging protocol advises immediate recapture."}
               </div>
             )}
           </div>
