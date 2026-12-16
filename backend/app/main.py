@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from backend.app.api.routes.health import router as health_router
 from backend.app.api.routes.screenings import router as screenings_router
+from backend.app.api.routes.evidence_graph import router as evidence_router
 from backend.app.core.config import settings
 from backend.app.db.session import init_db
 
@@ -40,6 +41,7 @@ app.mount("/storage", StaticFiles(directory=settings.storage_root), name="storag
 # API v1 Router Registration
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(screenings_router, prefix="/api/v1")
+app.include_router(evidence_router, prefix="/api/v1")
 
 # Backward compatibility / legacy endpoints
 app.include_router(health_router, prefix="/api")
